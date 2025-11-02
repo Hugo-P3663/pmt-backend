@@ -1,0 +1,62 @@
+package com.pmt.backend.service.impl;
+
+import com.pmt.backend.exception.NotFoundException;
+import com.pmt.backend.model.Invitation;
+import com.pmt.backend.model.Projet;
+import com.pmt.backend.repo.InvitationRepository;
+import com.pmt.backend.repo.ProjetRepository;
+import com.pmt.backend.service.InvitationService;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+public class InvitationServiceImpl implements InvitationService {
+
+    private final InvitationRepository repo;
+    private final ProjetRepository projetRepo;
+
+    public InvitationServiceImpl(InvitationRepository repo, ProjetRepository projetRepo) {
+        this.repo = repo;
+        this.projetRepo = projetRepo;
+    }
+
+    @Override
+    public List<Invitation> listByProjet(UUID projetId) {
+        Projet p = projetRepo.findById(projetId).orElseThrow(() -> new NotFoundException("Projet introuvable: " + projetId));
+        return repo.findByProjet(p);
+    }
+
+    @Override
+    @Transactional
+    public Invitation send(UUID projetId, String email) {
+        Projet p = projetRepo.findById(projetId).orElseThrow(() -> new NotFoundException("Projet introuvable: " + projetId));
+        Invitation i = new Invitation();
+        i.setProjet(p);
+        i.setEmail(email);
+        i.setStatut("envoyee");
+        i.setEnvoyeLe(OffsetDateTime.now());
+        return repo.save(i);
+    }
+
+    @Override
+    @Transactional
+    public Invitation updateStatut(UUID invitationId, String statut) {
+        Invitation cur = repo.findById(invitationId).orElseThrow(() -> new NotFoundException("Invitation introuvable: " + invitationId));
+        cur.setStatut(statut);
+        if ("acceptee".equals(statut) || "refusee".equals(statut) || "expiree".equals(statut)) {
+            cur.setReponduLe(OffsetDateTime.now());
+        }
+        return repo.save(cur);
+    }
+
+    @Override
+    @Transactional
+    public void delete(UUID invitationId) {
+        Invitation cur = repo.findById(invitationId).orElseThrow(() -> new NotFoundException("Invitation introuvable: " + invitationId));
+        repo.delete(cur);
+    }
+}

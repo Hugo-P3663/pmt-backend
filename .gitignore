@@ -1,0 +1,45 @@
+# Docs optionnels
+HELP.md
+
+# Build
+target/
+
+# IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+
+# Eclipse/STS
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+# NetBeans
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+
+# OS / global
+.DS_Store
+
+# Logs
+*.log
+logs/
+
+# Maven Wrapper
+!.mvn/wrapper/maven-wrapper.jar
+
+# Config locale / secrets
+.env
+.env.*.local
+application-local.properties
+application-local.yml
