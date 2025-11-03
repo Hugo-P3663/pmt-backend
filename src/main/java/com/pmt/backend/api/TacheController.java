@@ -25,8 +25,11 @@ public class TacheController {
     }
 
     @GetMapping("/projet/{projetId}")
-    public List<Tache> listByProjet(@PathVariable UUID projetId) {
-        return service.listByProjet(projetId);
+    public List<Tache> listByProjet(@PathVariable UUID projetId,
+                                    @RequestParam(name = "statut", required = false) StatutTache statut) {
+        return (statut == null)
+                ? service.listByProjet(projetId)
+                : service.listByProjetAndStatut(projetId, statut);
     }
 
     @GetMapping("/{id}")

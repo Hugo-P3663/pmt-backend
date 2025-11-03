@@ -7,9 +7,11 @@ import com.pmt.backend.model.id.ParticipationId;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.UUID;
 
 public interface ParticipationRepository extends JpaRepository<Participation, ParticipationId> {
     List<Participation> findByProjet(Projet projet);
     List<Participation> findByUtilisateur(Utilisateur utilisateur);
     boolean existsByUtilisateurAndProjet(Utilisateur utilisateur, Projet projet);
+    List<Participation> findByProjetId(UUID projetId);
 }

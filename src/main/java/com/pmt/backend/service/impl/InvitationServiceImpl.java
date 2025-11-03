@@ -1,11 +1,13 @@
 package com.pmt.backend.service.impl;
 
+import com.pmt.backend.event.InvitationCreatedEvent;
 import com.pmt.backend.exception.NotFoundException;
 import com.pmt.backend.model.Invitation;
 import com.pmt.backend.model.Projet;
 import com.pmt.backend.repo.InvitationRepository;
 import com.pmt.backend.repo.ProjetRepository;
 import com.pmt.backend.service.InvitationService;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,36 +20,57 @@ public class InvitationServiceImpl implements InvitationService {
 
     private final InvitationRepository repo;
     private final ProjetRepository projetRepo;
+    private final ApplicationEventPublisher publisher;
 
-    public InvitationServiceImpl(InvitationRepository repo, ProjetRepository projetRepo) {
+    public InvitationServiceImpl(InvitationRepository repo,
+                                 ProjetRepository projetRepo,
+                                 ApplicationEventPublisher publisher) {
         this.repo = repo;
         this.projetRepo = projetRepo;
+        this.publisher = publisher;
     }
 
     @Override
     public List<Invitation> listByProjet(UUID projetId) {
-        Projet p = projetRepo.findById(projetId).orElseThrow(() -> new NotFoundException("Projet introuvable: " + projetId));
+        Projet p = projetRepo.findById(projetId)
+                .orElseThrow(() -> new NotFoundException("Projet introuvable: " + projetId));
         return repo.findByProjet(p);
     }
 
     @Override
     @Transactional
     public Invitation send(UUID projetId, String email) {
-        Projet p = projetRepo.findById(projetId).orElseThrow(() -> new NotFoundException("Projet introuvable: " + projetId));
+        Projet p = projetRepo.findById(projetId)
+                .orElseThrow(() -> new NotFoundException("Projet introuvable: " + projetId));
+
         Invitation i = new Invitation();
         i.setProjet(p);
         i.setEmail(email);
         i.setStatut("envoyee");
         i.setEnvoyeLe(OffsetDateTime.now());
-        return repo.save(i);
+
+        Invitation saved = repo.save(i);
+
+        String inviterName = (p.getAdmin() != null) ? p.getAdmin().getNomUtilisateur() : null;
+        publisher.publishEvent(new InvitationCreatedEvent(
+                p.getId(),
+                p.getNom(),
+                email,
+                inviterName
+        ));
+
+        return saved;
     }
 
     @Override
     @Transactional
     public Invitation updateStatut(UUID invitationId, String statut) {
-        Invitation cur = repo.findById(invitationId).orElseThrow(() -> new NotFoundException("Invitation introuvable: " + invitationId));
+        Invitation cur = repo.findById(invitationId)
+                .orElseThrow(() -> new NotFoundException("Invitation introuvable: " + invitationId));
         cur.setStatut(statut);
-        if ("acceptee".equals(statut) || "refusee".equals(statut) || "expiree".equals(statut)) {
+        if ("acceptee".equalsIgnoreCase(statut)
+                || "refusee".equalsIgnoreCase(statut)
+                || "expiree".equalsIgnoreCase(statut)) {
             cur.setReponduLe(OffsetDateTime.now());
         }
         return repo.save(cur);
@@ -56,7 +79,8 @@ public class InvitationServiceImpl implements InvitationService {
     @Override
     @Transactional
     public void delete(UUID invitationId) {
-        Invitation cur = repo.findById(invitationId).orElseThrow(() -> new NotFoundException("Invitation introuvable: " + invitationId));
+        Invitation cur = repo.findById(invitationId)
+                .orElseThrow(() -> new NotFoundException("Invitation introuvable: " + invitationId));
         repo.delete(cur);
     }
 }

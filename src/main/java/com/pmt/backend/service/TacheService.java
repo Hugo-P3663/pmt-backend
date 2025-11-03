@@ -9,6 +9,7 @@ import java.util.UUID;
 public interface TacheService {
     List<Tache> listAll();
     List<Tache> listByProjet(UUID projetId);
+    List<Tache> listByProjetAndStatut(UUID projetId, StatutTache statut);
     Tache get(UUID id);
     Tache create(Tache t);
     Tache update(UUID id, Tache t);

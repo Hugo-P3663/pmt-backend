@@ -16,7 +16,6 @@ import java.util.UUID;
 
 @Service
 public class TacheServiceImpl implements TacheService {
-
     private final TacheRepository repo;
     private final ProjetRepository projetRepo;
     private final UtilisateurRepository utilisateurRepo;
@@ -39,8 +38,14 @@ public class TacheServiceImpl implements TacheService {
 
     @Override
     public List<Tache> listByProjet(UUID projetId) {
-        Projet p = projetRepo.findById(projetId).orElseThrow(() -> new NotFoundException("Projet introuvable: " + projetId));
-        return repo.findByProjet(p);
+        projetRepo.findById(projetId).orElseThrow(() -> new NotFoundException("Projet introuvable: " + projetId));
+        return repo.findByProjetId(projetId);
+    }
+
+    @Override
+    public List<Tache> listByProjetAndStatut(UUID projetId, StatutTache statut) {
+        projetRepo.findById(projetId).orElseThrow(() -> new NotFoundException("Projet introuvable: " + projetId));
+        return repo.findByProjetIdAndStatut(projetId, statut);
     }
 
     @Override
@@ -64,9 +69,53 @@ public class TacheServiceImpl implements TacheService {
     @Transactional
     public Tache update(UUID id, Tache t) {
         Tache cur = get(id);
-        if (t.getTitre() != null) cur.setTitre(t.getTitre());
-        cur.setDescription(t.getDescription());
-        if (t.getPriorite() != null) cur.setPriorite(t.getPriorite());
+        OffsetDateTime now = OffsetDateTime.now();
+
+        if (t.getTitre() != null && !t.getTitre().equals(cur.getTitre())) {
+            HistoriqueDeTache h = new HistoriqueDeTache();
+            h.setTache(cur);
+            h.setTypeChangement("titre");
+            h.setAncienneValeur(cur.getTitre());
+            h.setNouvelleValeur(t.getTitre());
+            h.setCreeLe(now);
+            histRepo.save(h);
+            cur.setTitre(t.getTitre());
+        }
+
+        if (t.getDescription() != null && !t.getDescription().equals(cur.getDescription())) {
+            HistoriqueDeTache h = new HistoriqueDeTache();
+            h.setTache(cur);
+            h.setTypeChangement("description");
+            h.setAncienneValeur(cur.getDescription());
+            h.setNouvelleValeur(t.getDescription());
+            h.setCreeLe(now);
+            histRepo.save(h);
+            cur.setDescription(t.getDescription());
+        }
+
+        if (t.getPriorite() != null && !t.getPriorite().equals(cur.getPriorite())) {
+            HistoriqueDeTache h = new HistoriqueDeTache();
+            h.setTache(cur);
+            h.setTypeChangement("priorite");
+            h.setAncienneValeur(cur.getPriorite());
+            h.setNouvelleValeur(t.getPriorite());
+            h.setCreeLe(now);
+            histRepo.save(h);
+            cur.setPriorite(t.getPriorite());
+        }
+
+        if ((t.getEcheanceLe() != null && !t.getEcheanceLe().equals(cur.getEcheanceLe()))
+                || (t.getEcheanceLe() == null && cur.getEcheanceLe() != null)) {
+            HistoriqueDeTache h = new HistoriqueDeTache();
+            h.setTache(cur);
+            h.setTypeChangement("echeance");
+            h.setAncienneValeur(cur.getEcheanceLe() != null ? cur.getEcheanceLe().toString() : null);
+            h.setNouvelleValeur(t.getEcheanceLe() != null ? t.getEcheanceLe().toString() : null);
+            h.setCreeLe(now);
+            histRepo.save(h);
+            cur.setEcheanceLe(t.getEcheanceLe());
+        }
+
         if (t.getStatut() != null && t.getStatut() != cur.getStatut()) {
             StatutTache ancien = cur.getStatut();
             cur.setStatut(t.getStatut());
@@ -75,10 +124,10 @@ public class TacheServiceImpl implements TacheService {
             h.setTypeChangement("statut");
             h.setAncienneValeur(ancien != null ? ancien.name() : null);
             h.setNouvelleValeur(t.getStatut().name());
-            h.setCreeLe(OffsetDateTime.now());
+            h.setCreeLe(now);
             histRepo.save(h);
         }
-        cur.setEcheanceLe(t.getEcheanceLe());
+
         return repo.save(cur);
     }
 
@@ -95,6 +144,7 @@ public class TacheServiceImpl implements TacheService {
         Tache cur = get(id);
         StatutTache ancien = cur.getStatut();
         if (ancien == nouveauStatut) return cur;
+
         cur.setStatut(nouveauStatut);
 
         HistoriqueDeTache h = new HistoriqueDeTache();

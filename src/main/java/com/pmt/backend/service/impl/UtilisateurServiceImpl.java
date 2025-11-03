@@ -32,13 +32,13 @@ public class UtilisateurServiceImpl implements UtilisateurService {
 
     @Override
     public Utilisateur getByEmail(String email) {
-        return repo.findByEmail(email).orElseThrow(() -> new NotFoundException("Utilisateur introuvable (email): " + email));
+        return repo.findByEmailIgnoreCase(email).orElseThrow(() -> new NotFoundException("Utilisateur introuvable (email): " + email));
     }
 
     @Override
     @Transactional
     public Utilisateur create(Utilisateur u) {
-        if (repo.existsByEmail(u.getEmail())) {
+        if (repo.existsByEmailIgnoreCase(u.getEmail())) {
             throw new ConflictException("Email déjà utilisé: " + u.getEmail());
         }
         return repo.save(u);
@@ -48,7 +48,7 @@ public class UtilisateurServiceImpl implements UtilisateurService {
     @Transactional
     public Utilisateur update(UUID id, Utilisateur u) {
         Utilisateur cur = get(id);
-        if (!cur.getEmail().equals(u.getEmail()) && repo.existsByEmail(u.getEmail())) {
+        if (!cur.getEmail().equals(u.getEmail()) && repo.existsByEmailIgnoreCase(u.getEmail())) {
             throw new ConflictException("Email déjà utilisé: " + u.getEmail());
         }
         cur.setNomUtilisateur(u.getNomUtilisateur());
