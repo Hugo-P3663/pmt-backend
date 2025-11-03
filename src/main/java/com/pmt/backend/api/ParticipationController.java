@@ -2,6 +2,7 @@ package com.pmt.backend.api;
 
 import com.pmt.backend.model.Participation;
 import com.pmt.backend.service.ParticipationService;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -17,26 +18,39 @@ public class ParticipationController {
         this.service = service;
     }
 
-    @GetMapping("/projet/{projetId}")
-    public List<Participation> listByProjet(@PathVariable UUID projetId) {
-        return service.listByProjet(projetId);
+    @GetMapping("/projets/{projetId}")
+    public List<Participation> listByProjet(@RequestHeader("X-User-Id") UUID actorId,
+                                            @PathVariable UUID projetId) {
+        return service.listByProjet(actorId, projetId);
     }
 
-    @GetMapping("/utilisateur/{utilisateurId}")
-    public List<Participation> listByUtilisateur(@PathVariable UUID utilisateurId) {
-        return service.listByUtilisateur(utilisateurId);
+    @GetMapping("/utilisateurs/{utilisateurId}")
+    public List<Participation> listByUtilisateur(@RequestHeader("X-User-Id") UUID actorId,
+                                                 @PathVariable UUID utilisateurId) {
+        return service.listByUtilisateur(actorId, utilisateurId);
     }
 
-    @PostMapping
-    public Participation add(@RequestParam UUID projetId,
-                             @RequestParam UUID utilisateurId,
-                             @RequestParam String role) {
-        return service.add(projetId, utilisateurId, role);
+    @PostMapping("/projets/{projetId}/utilisateurs/{utilisateurId}")
+    public ResponseEntity<Participation> add(@RequestHeader("X-User-Id") UUID actorId,
+                                             @PathVariable UUID projetId,
+                                             @PathVariable UUID utilisateurId,
+                                             @RequestParam("role") String role) {
+        return ResponseEntity.ok(service.add(actorId, projetId, utilisateurId, role));
     }
 
-    @DeleteMapping
-    public void remove(@RequestParam UUID projetId,
-                       @RequestParam UUID utilisateurId) {
-        service.remove(projetId, utilisateurId);
+    @PatchMapping("/projets/{projetId}/utilisateurs/{utilisateurId}/role")
+    public Participation changeRole(@RequestHeader("X-User-Id") UUID actorId,
+                                    @PathVariable UUID projetId,
+                                    @PathVariable UUID utilisateurId,
+                                    @RequestParam("role") String role) {
+        return service.changeRole(actorId, projetId, utilisateurId, role);
+    }
+
+    @DeleteMapping("/projets/{projetId}/utilisateurs/{utilisateurId}")
+    public ResponseEntity<Void> remove(@RequestHeader("X-User-Id") UUID actorId,
+                                       @PathVariable UUID projetId,
+                                       @PathVariable UUID utilisateurId) {
+        service.remove(actorId, projetId, utilisateurId);
+        return ResponseEntity.noContent().build();
     }
 }

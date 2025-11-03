@@ -3,6 +3,7 @@ package com.pmt.backend.api;
 import com.pmt.backend.model.Utilisateur;
 import com.pmt.backend.service.UtilisateurService;
 import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -19,7 +20,7 @@ public class UtilisateurController {
     }
 
     @GetMapping
-    public List<Utilisateur> list() {
+    public List<Utilisateur> listAll() {
         return service.listAll();
     }
 
@@ -29,8 +30,8 @@ public class UtilisateurController {
     }
 
     @PostMapping
-    public Utilisateur create(@Valid @RequestBody Utilisateur u) {
-        return service.create(u);
+    public ResponseEntity<Utilisateur> create(@Valid @RequestBody Utilisateur u) {
+        return ResponseEntity.ok(service.create(u));
     }
 
     @PutMapping("/{id}")
@@ -39,7 +40,8 @@ public class UtilisateurController {
     }
 
     @DeleteMapping("/{id}")
-    public void delete(@PathVariable UUID id) {
+    public ResponseEntity<Void> delete(@PathVariable UUID id) {
         service.delete(id);
+        return ResponseEntity.noContent().build();
     }
 }

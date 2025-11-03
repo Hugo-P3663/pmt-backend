@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/historique")
+@RequestMapping("/api/historiques")
 public class HistoriqueDeTacheController {
 
     private final HistoriqueDeTacheService service;
@@ -17,8 +17,9 @@ public class HistoriqueDeTacheController {
         this.service = service;
     }
 
-    @GetMapping("/tache/{tacheId}")
-    public List<HistoriqueDeTache> listByTache(@PathVariable UUID tacheId) {
-        return service.listByTache(tacheId);
+    @GetMapping("/taches/{tacheId}")
+    public List<HistoriqueDeTache> listByTache(@RequestHeader("X-User-Id") UUID actorId,
+                                               @PathVariable UUID tacheId) {
+        return service.listByTache(actorId, tacheId);
     }
 }

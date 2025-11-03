@@ -6,6 +6,7 @@ import com.pmt.backend.repo.HistoriqueDeTacheRepository;
 import com.pmt.backend.repo.ProjetRepository;
 import com.pmt.backend.repo.TacheRepository;
 import com.pmt.backend.repo.UtilisateurRepository;
+import com.pmt.backend.service.PermissionService;
 import com.pmt.backend.service.TacheService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,60 +21,72 @@ public class TacheServiceImpl implements TacheService {
     private final ProjetRepository projetRepo;
     private final UtilisateurRepository utilisateurRepo;
     private final HistoriqueDeTacheRepository histRepo;
+    private final PermissionService perm;
 
     public TacheServiceImpl(TacheRepository repo,
                             ProjetRepository projetRepo,
                             UtilisateurRepository utilisateurRepo,
-                            HistoriqueDeTacheRepository histRepo) {
+                            HistoriqueDeTacheRepository histRepo,
+                            PermissionService perm) {
         this.repo = repo;
         this.projetRepo = projetRepo;
         this.utilisateurRepo = utilisateurRepo;
         this.histRepo = histRepo;
+        this.perm = perm;
     }
 
     @Override
-    public List<Tache> listAll() {
+    public List<Tache> listAll(UUID actorId) {
         return repo.findAll();
     }
 
     @Override
-    public List<Tache> listByProjet(UUID projetId) {
+    public List<Tache> listByProjet(UUID actorId, UUID projetId) {
+        perm.requireParticipant(projetId, actorId);
         projetRepo.findById(projetId).orElseThrow(() -> new NotFoundException("Projet introuvable: " + projetId));
         return repo.findByProjetId(projetId);
     }
 
     @Override
-    public List<Tache> listByProjetAndStatut(UUID projetId, StatutTache statut) {
+    public List<Tache> listByProjetAndStatut(UUID actorId, UUID projetId, StatutTache statut) {
+        perm.requireParticipant(projetId, actorId);
         projetRepo.findById(projetId).orElseThrow(() -> new NotFoundException("Projet introuvable: " + projetId));
         return repo.findByProjetIdAndStatut(projetId, statut);
     }
 
     @Override
-    public Tache get(UUID id) {
-        return repo.findById(id).orElseThrow(() -> new NotFoundException("Tâche introuvable: " + id));
+    public Tache get(UUID actorId, UUID id) {
+        Tache t = repo.findById(id).orElseThrow(() -> new NotFoundException("Tâche introuvable: " + id));
+        perm.requireParticipant(t.getProjet().getId(), actorId);
+        return t;
     }
 
     @Override
     @Transactional
-    public Tache create(Tache t) {
+    public Tache create(UUID actorId, Tache t) {
         if (t.getProjet() == null || t.getProjet().getId() == null) {
             throw new IllegalArgumentException("projet requis");
         }
-        Projet p = projetRepo.findById(t.getProjet().getId())
-                .orElseThrow(() -> new NotFoundException("Projet introuvable: " + t.getProjet().getId()));
+        UUID projetId = t.getProjet().getId();
+        perm.requireRole(projetId, actorId, Role.administrateur, Role.membre);
+        Projet p = projetRepo.findById(projetId)
+                .orElseThrow(() -> new NotFoundException("Projet introuvable: " + projetId));
         t.setProjet(p);
         return repo.save(t);
     }
 
     @Override
     @Transactional
-    public Tache update(UUID id, Tache t) {
-        Tache cur = get(id);
+    public Tache update(UUID actorId, UUID id, Tache t) {
+        Tache cur = repo.findById(id).orElseThrow(() -> new NotFoundException("Tâche introuvable: " + id));
+        perm.requireRole(cur.getProjet().getId(), actorId, Role.administrateur, Role.membre);
+
         OffsetDateTime now = OffsetDateTime.now();
 
         if (t.getTitre() != null && !t.getTitre().equals(cur.getTitre())) {
             HistoriqueDeTache h = new HistoriqueDeTache();
             h.setTache(cur);
+            utilisateurRepo.findById(actorId).ifPresent(h::setAuteur);
             h.setTypeChangement("titre");
             h.setAncienneValeur(cur.getTitre());
             h.setNouvelleValeur(t.getTitre());
@@ -85,6 +98,7 @@ public class TacheServiceImpl implements TacheService {
         if (t.getDescription() != null && !t.getDescription().equals(cur.getDescription())) {
             HistoriqueDeTache h = new HistoriqueDeTache();
             h.setTache(cur);
+            utilisateurRepo.findById(actorId).ifPresent(h::setAuteur);
             h.setTypeChangement("description");
             h.setAncienneValeur(cur.getDescription());
             h.setNouvelleValeur(t.getDescription());
@@ -96,6 +110,7 @@ public class TacheServiceImpl implements TacheService {
         if (t.getPriorite() != null && !t.getPriorite().equals(cur.getPriorite())) {
             HistoriqueDeTache h = new HistoriqueDeTache();
             h.setTache(cur);
+            utilisateurRepo.findById(actorId).ifPresent(h::setAuteur);
             h.setTypeChangement("priorite");
             h.setAncienneValeur(cur.getPriorite());
             h.setNouvelleValeur(t.getPriorite());
@@ -108,7 +123,8 @@ public class TacheServiceImpl implements TacheService {
                 || (t.getEcheanceLe() == null && cur.getEcheanceLe() != null)) {
             HistoriqueDeTache h = new HistoriqueDeTache();
             h.setTache(cur);
-            h.setTypeChangement("echeance");
+            utilisateurRepo.findById(actorId).ifPresent(h::setAuteur);
+            h.setTypeChangement("date_fin");
             h.setAncienneValeur(cur.getEcheanceLe() != null ? cur.getEcheanceLe().toString() : null);
             h.setNouvelleValeur(t.getEcheanceLe() != null ? t.getEcheanceLe().toString() : null);
             h.setCreeLe(now);
@@ -121,6 +137,7 @@ public class TacheServiceImpl implements TacheService {
             cur.setStatut(t.getStatut());
             HistoriqueDeTache h = new HistoriqueDeTache();
             h.setTache(cur);
+            utilisateurRepo.findById(actorId).ifPresent(h::setAuteur);
             h.setTypeChangement("statut");
             h.setAncienneValeur(ancien != null ? ancien.name() : null);
             h.setNouvelleValeur(t.getStatut().name());
@@ -133,31 +150,62 @@ public class TacheServiceImpl implements TacheService {
 
     @Override
     @Transactional
-    public void delete(UUID id) {
-        Tache cur = get(id);
+    public void delete(UUID actorId, UUID id) {
+        Tache cur = repo.findById(id).orElseThrow(() -> new NotFoundException("Tâche introuvable: " + id));
+        perm.requireRole(cur.getProjet().getId(), actorId, Role.administrateur, Role.membre);
         repo.delete(cur);
     }
 
     @Override
     @Transactional
-    public Tache changeStatut(UUID id, StatutTache nouveauStatut, UUID auteurId) {
-        Tache cur = get(id);
+    public Tache changeStatut(UUID actorId, UUID id, StatutTache nouveauStatut) {
+        Tache cur = repo.findById(id).orElseThrow(() -> new NotFoundException("Tâche introuvable: " + id));
+        perm.requireRole(cur.getProjet().getId(), actorId, Role.administrateur, Role.membre);
         StatutTache ancien = cur.getStatut();
         if (ancien == nouveauStatut) return cur;
 
         cur.setStatut(nouveauStatut);
 
+        if (nouveauStatut == StatutTache.termine && cur.getEcheanceLe() == null) {
+            cur.setEcheanceLe(OffsetDateTime.now());
+        }
+
         HistoriqueDeTache h = new HistoriqueDeTache();
         h.setTache(cur);
-        if (auteurId != null) {
-            utilisateurRepo.findById(auteurId).ifPresent(h::setAuteur);
-        }
+        utilisateurRepo.findById(actorId).ifPresent(h::setAuteur);
         h.setTypeChangement("statut");
         h.setAncienneValeur(ancien != null ? ancien.name() : null);
         h.setNouvelleValeur(nouveauStatut.name());
         h.setCreeLe(OffsetDateTime.now());
         histRepo.save(h);
 
+        return repo.save(cur);
+    }
+
+    @Override
+    @Transactional
+    public Tache setDateFin(UUID actorId, UUID id, String dateFinIso8601) {
+        Tache cur = repo.findById(id).orElseThrow(() -> new NotFoundException("Tâche introuvable: " + id));
+        perm.requireRole(cur.getProjet().getId(), actorId, Role.administrateur, Role.membre);
+
+        OffsetDateTime oldVal = cur.getEcheanceLe();
+        OffsetDateTime newVal = null;
+        if (dateFinIso8601 != null && !dateFinIso8601.isBlank()) {
+            newVal = OffsetDateTime.parse(dateFinIso8601);
+        }
+
+        boolean changed = (oldVal == null && newVal != null) || (oldVal != null && !oldVal.equals(newVal));
+        if (changed) {
+            HistoriqueDeTache h = new HistoriqueDeTache();
+            h.setTache(cur);
+            utilisateurRepo.findById(actorId).ifPresent(h::setAuteur);
+            h.setTypeChangement("date_fin");
+            h.setAncienneValeur(oldVal != null ? oldVal.toString() : null);
+            h.setNouvelleValeur(newVal != null ? newVal.toString() : null);
+            h.setCreeLe(OffsetDateTime.now());
+            histRepo.save(h);
+            cur.setEcheanceLe(newVal);
+        }
         return repo.save(cur);
     }
 }

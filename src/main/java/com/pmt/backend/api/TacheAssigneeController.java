@@ -2,13 +2,14 @@ package com.pmt.backend.api;
 
 import com.pmt.backend.model.TacheAssignee;
 import com.pmt.backend.service.TacheAssigneeService;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/assignations")
+@RequestMapping("/api/taches/{tacheId}/assignees")
 public class TacheAssigneeController {
 
     private final TacheAssigneeService service;
@@ -17,23 +18,24 @@ public class TacheAssigneeController {
         this.service = service;
     }
 
-    @GetMapping("/tache/{tacheId}")
-    public List<TacheAssignee> listByTache(@PathVariable UUID tacheId) {
-        return service.listByTache(tacheId);
+    @GetMapping
+    public List<TacheAssignee> listByTache(@RequestHeader("X-User-Id") UUID actorId,
+                                           @PathVariable UUID tacheId) {
+        return service.listByTache(actorId, tacheId);
     }
 
-    @GetMapping("/utilisateur/{utilisateurId}")
-    public List<TacheAssignee> listByUtilisateur(@PathVariable UUID utilisateurId) {
-        return service.listByUtilisateur(utilisateurId);
+    @PostMapping("/{utilisateurId}")
+    public ResponseEntity<TacheAssignee> assign(@RequestHeader("X-User-Id") UUID actorId,
+                                                @PathVariable UUID tacheId,
+                                                @PathVariable UUID utilisateurId) {
+        return ResponseEntity.ok(service.assign(actorId, tacheId, utilisateurId));
     }
 
-    @PostMapping
-    public TacheAssignee assign(@RequestParam UUID tacheId, @RequestParam UUID utilisateurId) {
-        return service.assign(tacheId, utilisateurId);
-    }
-
-    @DeleteMapping
-    public void unassign(@RequestParam UUID tacheId, @RequestParam UUID utilisateurId) {
-        service.unassign(tacheId, utilisateurId);
+    @DeleteMapping("/{utilisateurId}")
+    public ResponseEntity<Void> unassign(@RequestHeader("X-User-Id") UUID actorId,
+                                         @PathVariable UUID tacheId,
+                                         @PathVariable UUID utilisateurId) {
+        service.unassign(actorId, tacheId, utilisateurId);
+        return ResponseEntity.noContent().build();
     }
 }

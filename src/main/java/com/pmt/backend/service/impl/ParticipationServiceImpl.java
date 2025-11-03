@@ -11,6 +11,7 @@ import com.pmt.backend.repo.ParticipationRepository;
 import com.pmt.backend.repo.ProjetRepository;
 import com.pmt.backend.repo.UtilisateurRepository;
 import com.pmt.backend.service.ParticipationService;
+import com.pmt.backend.service.PermissionService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,41 +25,47 @@ public class ParticipationServiceImpl implements ParticipationService {
     private final ParticipationRepository repo;
     private final ProjetRepository projetRepo;
     private final UtilisateurRepository utilisateurRepo;
+    private final PermissionService perm;
 
     public ParticipationServiceImpl(ParticipationRepository repo,
                                     ProjetRepository projetRepo,
-                                    UtilisateurRepository utilisateurRepo) {
+                                    UtilisateurRepository utilisateurRepo,
+                                    PermissionService perm) {
         this.repo = repo;
         this.projetRepo = projetRepo;
         this.utilisateurRepo = utilisateurRepo;
+        this.perm = perm;
     }
 
     @Override
-    public List<Participation> listByProjet(UUID projetId) {
-        Projet p = projetRepo.findById(projetId).orElseThrow(() -> new NotFoundException("Projet introuvable: " + projetId));
+    public List<Participation> listByProjet(UUID actorId, UUID projetId) {
+        perm.requireParticipant(projetId, actorId);
+        Projet p = projetRepo.findById(projetId)
+                .orElseThrow(() -> new NotFoundException("Projet introuvable: " + projetId));
         return repo.findByProjet(p);
     }
 
     @Override
-    public List<Participation> listByUtilisateur(UUID utilisateurId) {
-        Utilisateur u = utilisateurRepo.findById(utilisateurId).orElseThrow(() -> new NotFoundException("Utilisateur introuvable: " + utilisateurId));
+    public List<Participation> listByUtilisateur(UUID actorId, UUID utilisateurId) {
+        Utilisateur u = utilisateurRepo.findById(utilisateurId)
+                .orElseThrow(() -> new NotFoundException("Utilisateur introuvable: " + utilisateurId));
         return repo.findByUtilisateur(u);
     }
 
     @Override
     @Transactional
-    public Participation add(UUID projetId, UUID utilisateurId, String roleValue) {
-        Projet p = projetRepo.findById(projetId).orElseThrow(() -> new NotFoundException("Projet introuvable: " + projetId));
-        Utilisateur u = utilisateurRepo.findById(utilisateurId).orElseThrow(() -> new NotFoundException("Utilisateur introuvable: " + utilisateurId));
+    public Participation add(UUID actorId, UUID projetId, UUID utilisateurId, String roleValue) {
+        perm.requireRole(projetId, actorId, Role.administrateur);
+        Projet p = projetRepo.findById(projetId)
+                .orElseThrow(() -> new NotFoundException("Projet introuvable: " + projetId));
+        Utilisateur u = utilisateurRepo.findById(utilisateurId)
+                .orElseThrow(() -> new NotFoundException("Utilisateur introuvable: " + utilisateurId));
+
         if (repo.existsByUtilisateurAndProjet(u, p)) {
             throw new ConflictException("Participation déjà existante");
         }
-        Role role = switch (roleValue) {
-            case "administrateur" -> Role.administrateur;
-            case "membre" -> Role.membre;
-            case "observateur" -> Role.observateur;
-            default -> throw new IllegalArgumentException("Rôle invalide: " + roleValue);
-        };
+
+        Role role = toRole(roleValue);
         Participation part = new Participation();
         part.setId(new ParticipationId(utilisateurId, projetId));
         part.setUtilisateur(u);
@@ -70,9 +77,53 @@ public class ParticipationServiceImpl implements ParticipationService {
 
     @Override
     @Transactional
-    public void remove(UUID projetId, UUID utilisateurId) {
+    public Participation changeRole(UUID actorId, UUID projetId, UUID utilisateurId, String roleValue) {
+        perm.requireRole(projetId, actorId, Role.administrateur);
         ParticipationId id = new ParticipationId(utilisateurId, projetId);
-        Participation cur = repo.findById(id).orElseThrow(() -> new NotFoundException("Participation introuvable"));
+        Participation cur = repo.findById(id)
+                .orElseThrow(() -> new NotFoundException("Participation introuvable"));
+
+        Role newRole = toRole(roleValue);
+
+        if (cur.getRole() == Role.administrateur && newRole != Role.administrateur) {
+            long admins = repo.findByProjet(cur.getProjet()).stream()
+                    .filter(p -> p.getRole() == Role.administrateur)
+                    .count();
+            if (admins <= 1) {
+                throw new IllegalStateException("Impossible de rétrograder le dernier administrateur du projet");
+            }
+        }
+
+        cur.setRole(newRole);
+        return repo.save(cur);
+    }
+
+    @Override
+    @Transactional
+    public void remove(UUID actorId, UUID projetId, UUID utilisateurId) {
+        perm.requireRole(projetId, actorId, Role.administrateur);
+        ParticipationId id = new ParticipationId(utilisateurId, projetId);
+        Participation cur = repo.findById(id)
+                .orElseThrow(() -> new NotFoundException("Participation introuvable"));
+
+        if (cur.getRole() == Role.administrateur) {
+            long admins = repo.findByProjet(cur.getProjet()).stream()
+                    .filter(p -> p.getRole() == Role.administrateur)
+                    .count();
+            if (admins <= 1) {
+                throw new IllegalStateException("Impossible de supprimer le dernier administrateur du projet");
+            }
+        }
+
         repo.delete(cur);
+    }
+
+    private Role toRole(String roleValue) {
+        return switch (roleValue) {
+            case "administrateur" -> Role.administrateur;
+            case "membre" -> Role.membre;
+            case "observateur" -> Role.observateur;
+            default -> throw new IllegalArgumentException("Rôle invalide: " + roleValue);
+        };
     }
 }

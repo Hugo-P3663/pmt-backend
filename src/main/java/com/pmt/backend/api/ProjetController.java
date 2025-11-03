@@ -3,6 +3,8 @@ package com.pmt.backend.api;
 import com.pmt.backend.model.Projet;
 import com.pmt.backend.service.ProjetService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -19,7 +21,7 @@ public class ProjetController {
     }
 
     @GetMapping
-    public List<Projet> list() {
+    public List<Projet> listAll() {
         return service.listAll();
     }
 
@@ -29,17 +31,23 @@ public class ProjetController {
     }
 
     @PostMapping
-    public Projet create(@Valid @RequestBody Projet p) {
-        return service.create(p);
+    public ResponseEntity<Projet> create(@RequestHeader("X-User-Id") UUID actorId,
+                                         @Valid @RequestBody Projet p) {
+        Projet created = service.create(actorId, p);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @PutMapping("/{id}")
-    public Projet update(@PathVariable UUID id, @Valid @RequestBody Projet p) {
-        return service.update(id, p);
+    public Projet update(@RequestHeader("X-User-Id") UUID actorId,
+                         @PathVariable UUID id,
+                         @Valid @RequestBody Projet p) {
+        return service.update(actorId, id, p);
     }
 
     @DeleteMapping("/{id}")
-    public void delete(@PathVariable UUID id) {
-        service.delete(id);
+    public ResponseEntity<Void> delete(@RequestHeader("X-User-Id") UUID actorId,
+                                       @PathVariable UUID id) {
+        service.delete(actorId, id);
+        return ResponseEntity.noContent().build();
     }
 }

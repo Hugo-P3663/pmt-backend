@@ -8,7 +8,7 @@ import java.util.UUID;
 public interface ProjetService {
     List<Projet> listAll();
     Projet get(UUID id);
-    Projet create(Projet p);
-    Projet update(UUID id, Projet p);
-    void delete(UUID id);
+    Projet create(UUID actorId, Projet p);
+    Projet update(UUID actorId, UUID id, Projet p);
+    void delete(UUID actorId, UUID id);
 }

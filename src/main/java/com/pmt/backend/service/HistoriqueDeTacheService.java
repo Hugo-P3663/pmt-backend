@@ -6,5 +6,5 @@ import java.util.List;
 import java.util.UUID;
 
 public interface HistoriqueDeTacheService {
-    List<HistoriqueDeTache> listByTache(UUID tacheId);
+    List<HistoriqueDeTache> listByTache(UUID actorId, UUID tacheId);
 }
