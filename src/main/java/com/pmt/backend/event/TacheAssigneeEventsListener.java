@@ -37,7 +37,7 @@ public class TacheAssigneeEventsListener {
                 evt.echeanceIso8601()
         );
 
-        Set<String> otherEmails = participationRepository.findByProjetId(evt.projetId())
+        Set<String> otherEmails = participationRepository.findByProjet_Id(evt.projetId())
                 .stream()
                 .map(p -> p.getUtilisateur() != null ? p.getUtilisateur().getEmail() : null)
                 .filter(StringUtils::hasText)

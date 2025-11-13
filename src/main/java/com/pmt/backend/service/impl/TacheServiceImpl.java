@@ -77,75 +77,42 @@ public class TacheServiceImpl implements TacheService {
 
     @Override
     @Transactional
-    public Tache update(UUID actorId, UUID id, Tache t) {
+    public Tache update(UUID actorId, UUID id, Tache req) {
         Tache cur = repo.findById(id).orElseThrow(() -> new NotFoundException("Tâche introuvable: " + id));
         perm.requireRole(cur.getProjet().getId(), actorId, Role.administrateur, Role.membre);
 
-        OffsetDateTime now = OffsetDateTime.now();
+        String oldTitre = cur.getTitre();
+        String oldDesc = cur.getDescription();
+        String oldPriorite = cur.getPriorite();
+        String oldEcheance = cur.getEcheanceLe() != null ? cur.getEcheanceLe().toString() : null;
 
-        if (t.getTitre() != null && !t.getTitre().equals(cur.getTitre())) {
-            HistoriqueDeTache h = new HistoriqueDeTache();
-            h.setTache(cur);
-            utilisateurRepo.findById(actorId).ifPresent(h::setAuteur);
-            h.setTypeChangement("titre");
-            h.setAncienneValeur(cur.getTitre());
-            h.setNouvelleValeur(t.getTitre());
-            h.setCreeLe(now);
-            histRepo.save(h);
-            cur.setTitre(t.getTitre());
-        }
+        cur.setTitre(req.getTitre());
+        cur.setDescription(req.getDescription());
+        cur.setPriorite(req.getPriorite());
+        cur.setEcheanceLe(req.getEcheanceLe());
 
-        if (t.getDescription() != null && !t.getDescription().equals(cur.getDescription())) {
-            HistoriqueDeTache h = new HistoriqueDeTache();
-            h.setTache(cur);
-            utilisateurRepo.findById(actorId).ifPresent(h::setAuteur);
-            h.setTypeChangement("description");
-            h.setAncienneValeur(cur.getDescription());
-            h.setNouvelleValeur(t.getDescription());
-            h.setCreeLe(now);
-            histRepo.save(h);
-            cur.setDescription(t.getDescription());
-        }
+        Tache saved = repo.save(cur);
 
-        if (t.getPriorite() != null && !t.getPriorite().equals(cur.getPriorite())) {
-            HistoriqueDeTache h = new HistoriqueDeTache();
-            h.setTache(cur);
-            utilisateurRepo.findById(actorId).ifPresent(h::setAuteur);
-            h.setTypeChangement("priorite");
-            h.setAncienneValeur(cur.getPriorite());
-            h.setNouvelleValeur(t.getPriorite());
-            h.setCreeLe(now);
-            histRepo.save(h);
-            cur.setPriorite(t.getPriorite());
-        }
+        logChange(saved, actorId, "titre", oldTitre, saved.getTitre());
+        logChange(saved, actorId, "description", oldDesc, saved.getDescription());
+        logChange(saved, actorId, "priorite", oldPriorite, saved.getPriorite());
+        logChange(saved, actorId, "echeanceLe", oldEcheance, saved.getEcheanceLe() != null ? saved.getEcheanceLe().toString() : null);
 
-        if ((t.getEcheanceLe() != null && !t.getEcheanceLe().equals(cur.getEcheanceLe()))
-                || (t.getEcheanceLe() == null && cur.getEcheanceLe() != null)) {
-            HistoriqueDeTache h = new HistoriqueDeTache();
-            h.setTache(cur);
-            utilisateurRepo.findById(actorId).ifPresent(h::setAuteur);
-            h.setTypeChangement("date_fin");
-            h.setAncienneValeur(cur.getEcheanceLe() != null ? cur.getEcheanceLe().toString() : null);
-            h.setNouvelleValeur(t.getEcheanceLe() != null ? t.getEcheanceLe().toString() : null);
-            h.setCreeLe(now);
-            histRepo.save(h);
-            cur.setEcheanceLe(t.getEcheanceLe());
-        }
+        return saved;
+    }
 
-        if (t.getStatut() != null && t.getStatut() != cur.getStatut()) {
-            StatutTache ancien = cur.getStatut();
-            cur.setStatut(t.getStatut());
-            HistoriqueDeTache h = new HistoriqueDeTache();
-            h.setTache(cur);
-            utilisateurRepo.findById(actorId).ifPresent(h::setAuteur);
-            h.setTypeChangement("statut");
-            h.setAncienneValeur(ancien != null ? ancien.name() : null);
-            h.setNouvelleValeur(t.getStatut().name());
-            h.setCreeLe(now);
-            histRepo.save(h);
-        }
+    private void logChange(Tache t, UUID actorId, String champ, String oldV, String newV) {
+        boolean unchanged = (oldV == null && newV == null) || (oldV != null && oldV.equals(newV));
+        if (unchanged) return;
 
-        return repo.save(cur);
+        HistoriqueDeTache h = new HistoriqueDeTache();
+        h.setTache(t);
+        utilisateurRepo.findById(actorId).ifPresent(h::setAuteur);
+        h.setTypeChangement("modification");
+        h.setAncienneValeur(champ + "=" + (oldV == null ? "" : oldV));
+        h.setNouvelleValeur(champ + "=" + (newV == null ? "" : newV));
+        h.setCreeLe(OffsetDateTime.now());
+        histRepo.save(h);
     }
 
     @Override
@@ -165,7 +132,6 @@ public class TacheServiceImpl implements TacheService {
         if (ancien == nouveauStatut) return cur;
 
         cur.setStatut(nouveauStatut);
-
         if (nouveauStatut == StatutTache.termine && cur.getEcheanceLe() == null) {
             cur.setEcheanceLe(OffsetDateTime.now());
         }
@@ -173,7 +139,7 @@ public class TacheServiceImpl implements TacheService {
         HistoriqueDeTache h = new HistoriqueDeTache();
         h.setTache(cur);
         utilisateurRepo.findById(actorId).ifPresent(h::setAuteur);
-        h.setTypeChangement("statut");
+        h.setTypeChangement("modification");
         h.setAncienneValeur(ancien != null ? ancien.name() : null);
         h.setNouvelleValeur(nouveauStatut.name());
         h.setCreeLe(OffsetDateTime.now());
@@ -189,17 +155,14 @@ public class TacheServiceImpl implements TacheService {
         perm.requireRole(cur.getProjet().getId(), actorId, Role.administrateur, Role.membre);
 
         OffsetDateTime oldVal = cur.getEcheanceLe();
-        OffsetDateTime newVal = null;
-        if (dateFinIso8601 != null && !dateFinIso8601.isBlank()) {
-            newVal = OffsetDateTime.parse(dateFinIso8601);
-        }
+        OffsetDateTime newVal = dateFinIso8601 != null && !dateFinIso8601.isBlank()
+                ? OffsetDateTime.parse(dateFinIso8601) : null;
 
-        boolean changed = (oldVal == null && newVal != null) || (oldVal != null && !oldVal.equals(newVal));
-        if (changed) {
+        if ((oldVal == null && newVal != null) || (oldVal != null && !oldVal.equals(newVal))) {
             HistoriqueDeTache h = new HistoriqueDeTache();
             h.setTache(cur);
             utilisateurRepo.findById(actorId).ifPresent(h::setAuteur);
-            h.setTypeChangement("date_fin");
+            h.setTypeChangement("modification");
             h.setAncienneValeur(oldVal != null ? oldVal.toString() : null);
             h.setNouvelleValeur(newVal != null ? newVal.toString() : null);
             h.setCreeLe(OffsetDateTime.now());

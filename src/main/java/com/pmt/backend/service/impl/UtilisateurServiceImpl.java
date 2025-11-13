@@ -7,8 +7,10 @@ import com.pmt.backend.repo.UtilisateurRepository;
 import com.pmt.backend.service.UtilisateurService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 @Service
@@ -31,16 +33,23 @@ public class UtilisateurServiceImpl implements UtilisateurService {
     }
 
     @Override
-    public Utilisateur getByEmail(String email) {
-        return repo.findByEmailIgnoreCase(email).orElseThrow(() -> new NotFoundException("Utilisateur introuvable (email): " + email));
+    public Utilisateur getByEmail(String emailRaw) {
+        String email = normalizeEmail(emailRaw);
+        return repo.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new NotFoundException("Utilisateur introuvable (email): " + email));
     }
 
     @Override
     @Transactional
     public Utilisateur create(Utilisateur u) {
-        if (repo.existsByEmailIgnoreCase(u.getEmail())) {
-            throw new ConflictException("Email déjà utilisé: " + u.getEmail());
+        String email = normalizeEmail(u.getEmail());
+        if (!StringUtils.hasText(email)) {
+            throw new ConflictException("Email requis");
         }
+        if (repo.existsByEmailIgnoreCase(email)) {
+            throw new ConflictException("Email déjà utilisé: " + email);
+        }
+        u.setEmail(email);
         return repo.save(u);
     }
 
@@ -48,11 +57,15 @@ public class UtilisateurServiceImpl implements UtilisateurService {
     @Transactional
     public Utilisateur update(UUID id, Utilisateur u) {
         Utilisateur cur = get(id);
-        if (!cur.getEmail().equals(u.getEmail()) && repo.existsByEmailIgnoreCase(u.getEmail())) {
-            throw new ConflictException("Email déjà utilisé: " + u.getEmail());
+        String email = normalizeEmail(u.getEmail());
+        if (!StringUtils.hasText(email)) {
+            throw new ConflictException("Email requis");
+        }
+        if (!cur.getEmail().equalsIgnoreCase(email) && repo.existsByEmailIgnoreCase(email)) {
+            throw new ConflictException("Email déjà utilisé: " + email);
         }
         cur.setNomUtilisateur(u.getNomUtilisateur());
-        cur.setEmail(u.getEmail());
+        cur.setEmail(email);
         cur.setMotDePasseHash(u.getMotDePasseHash());
         return repo.save(cur);
     }
@@ -62,5 +75,10 @@ public class UtilisateurServiceImpl implements UtilisateurService {
     public void delete(UUID id) {
         Utilisateur cur = get(id);
         repo.delete(cur);
+    }
+
+    private String normalizeEmail(String email) {
+        if (email == null) return null;
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 }

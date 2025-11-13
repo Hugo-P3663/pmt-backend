@@ -25,6 +25,11 @@ public class ProjetController {
         return service.listAll();
     }
 
+    @GetMapping("/mes")
+    public List<Projet> listMine(@RequestHeader("X-User-Id") UUID actorId) {
+        return service.listMine(actorId);
+    }
+
     @GetMapping("/{id}")
     public Projet get(@PathVariable UUID id) {
         return service.get(id);

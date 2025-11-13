@@ -124,17 +124,20 @@ public class TacheAssigneeServiceImpl implements TacheAssigneeService {
         perm.requireRole(t.getProjet().getId(), actorId, Role.administrateur, Role.membre);
 
         TacheAssigneeId id = new TacheAssigneeId(tacheId, utilisateurId);
+
         TacheAssignee cur = repo.findById(id)
                 .orElseThrow(() -> new NotFoundException("Assignation introuvable"));
-        repo.delete(cur);
 
         HistoriqueDeTache h = new HistoriqueDeTache();
         h.setTache(t);
         utilisateurRepo.findById(actorId).ifPresent(h::setAuteur);
-        h.setTypeChangement("desassignation");
+        h.setTypeChangement("desaffectation");
         h.setAncienneValeur(utilisateurId.toString());
         h.setNouvelleValeur(null);
         h.setCreeLe(OffsetDateTime.now());
         histRepo.save(h);
+
+        repo.deleteById(id);
     }
+
 }

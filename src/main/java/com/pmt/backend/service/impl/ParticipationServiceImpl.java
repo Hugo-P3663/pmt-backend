@@ -1,6 +1,7 @@
 package com.pmt.backend.service.impl;
 
 import com.pmt.backend.exception.ConflictException;
+import com.pmt.backend.exception.ForbiddenException;
 import com.pmt.backend.exception.NotFoundException;
 import com.pmt.backend.model.Participation;
 import com.pmt.backend.model.Projet;
@@ -40,16 +41,17 @@ public class ParticipationServiceImpl implements ParticipationService {
     @Override
     public List<Participation> listByProjet(UUID actorId, UUID projetId) {
         perm.requireParticipant(projetId, actorId);
-        Projet p = projetRepo.findById(projetId)
-                .orElseThrow(() -> new NotFoundException("Projet introuvable: " + projetId));
-        return repo.findByProjet(p);
+        return repo.findByProjet_Id(projetId);
     }
 
     @Override
     public List<Participation> listByUtilisateur(UUID actorId, UUID utilisateurId) {
-        Utilisateur u = utilisateurRepo.findById(utilisateurId)
+        if (!actorId.equals(utilisateurId)) {
+            throw new ForbiddenException("Accès refusé");
+        }
+        utilisateurRepo.findById(utilisateurId)
                 .orElseThrow(() -> new NotFoundException("Utilisateur introuvable: " + utilisateurId));
-        return repo.findByUtilisateur(u);
+        return repo.findByUtilisateur_Id(utilisateurId);
     }
 
     @Override
@@ -86,7 +88,7 @@ public class ParticipationServiceImpl implements ParticipationService {
         Role newRole = toRole(roleValue);
 
         if (cur.getRole() == Role.administrateur && newRole != Role.administrateur) {
-            long admins = repo.findByProjet(cur.getProjet()).stream()
+            long admins = repo.findByProjet_Id(projetId).stream()
                     .filter(p -> p.getRole() == Role.administrateur)
                     .count();
             if (admins <= 1) {
@@ -107,7 +109,7 @@ public class ParticipationServiceImpl implements ParticipationService {
                 .orElseThrow(() -> new NotFoundException("Participation introuvable"));
 
         if (cur.getRole() == Role.administrateur) {
-            long admins = repo.findByProjet(cur.getProjet()).stream()
+            long admins = repo.findByProjet_Id(projetId).stream()
                     .filter(p -> p.getRole() == Role.administrateur)
                     .count();
             if (admins <= 1) {

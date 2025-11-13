@@ -25,11 +25,17 @@ public class NotificationServiceImpl implements NotificationService {
     @Value("${spring.mail.username:}")
     private String smtpUser;
 
+    @Value("${app.front.base-url:https://app.example.com}")
+    private String frontBaseUrl;
+
+    @Value("${app.mail.disabled:false}")
+    private boolean mailDisabled;
+
     public NotificationServiceImpl(@Nullable JavaMailSender mailSender) {
         this.mailSender = mailSender;
     }
 
-    private String fallbackFrom() {
+    private String effectiveFrom() {
         if (StringUtils.hasText(appFrom)) return appFrom;
         if (StringUtils.hasText(smtpUser)) return smtpUser;
         return "no-reply@pmt.local";
@@ -42,32 +48,23 @@ public class NotificationServiceImpl implements NotificationService {
             log.warn("[mail] destinataire manquant, sujet='{}'", subject);
             return;
         }
-        if (mailSender == null) {
-            log.info("[no-mail] to='{}' subject='{}' text='{}' (from='{}')", to, subject, text, actorEmail);
+        final String from = effectiveFrom();
+
+        if (mailDisabled || mailSender == null) {
+            log.info("[no-mail] to='{}' subject='{}' text='{}' (from='{}')", to, subject, text, from);
             return;
         }
-        String initialFrom = StringUtils.hasText(appFrom) ? appFrom : (StringUtils.hasText(actorEmail) ? actorEmail : fallbackFrom());
         try {
             SimpleMailMessage msg = new SimpleMailMessage();
             msg.setTo(to);
             msg.setSubject(subject);
             msg.setText(text);
-            msg.setFrom(initialFrom);
+            msg.setFrom(from);
             if (StringUtils.hasText(actorEmail)) msg.setReplyTo(actorEmail);
             mailSender.send(msg);
-        } catch (Exception e1) {
-            log.warn("Echec envoi mail from='{}' ({}). Fallback.", initialFrom, e1.getMessage());
-            try {
-                SimpleMailMessage msg = new SimpleMailMessage();
-                msg.setTo(to);
-                msg.setSubject(subject);
-                msg.setText(text);
-                msg.setFrom(fallbackFrom());
-                if (StringUtils.hasText(actorEmail)) msg.setReplyTo(actorEmail);
-                mailSender.send(msg);
-            } catch (Exception e2) {
-                log.error("Echec envoi mail (fallback). to='{}' subject='{}' err='{}'", to, subject, e2.getMessage());
-            }
+            log.info("[mail] sent to='{}' subject='{}' from='{}'", to, subject, from);
+        } catch (Exception e) {
+            log.error("[mail] Echec envoi to='{}' subject='{}' from='{}' err='{}'", to, subject, from, e.getMessage());
         }
     }
 
@@ -84,9 +81,15 @@ public class NotificationServiceImpl implements NotificationService {
         String subject = "Nouvelle tâche assignée : #" + tacheId + " — " + tacheTitre;
         StringBuilder body = new StringBuilder();
         body.append("Bonjour");
-        if (StringUtils.hasText(assigneeUsername)) body.append(" ").append(assigneeUsername);
         body.append(",\n\n");
-        body.append("Vous avez été assigné(e) à la tâche #").append(tacheId).append(" (").append(tacheTitre).append(").\n");
+        body.append("La tâche suivante a été assignée à ");
+        if (StringUtils.hasText(assigneeUsername)) {
+            body.append(assigneeUsername);
+        } else {
+            body.append("vous");
+        }
+        body.append(" :\n\n");
+        body.append("Tâche : #").append(tacheId).append(" — ").append(tacheTitre).append("\n");
         if (StringUtils.hasText(projetNom)) body.append("Projet : ").append(projetNom).append("\n");
         if (StringUtils.hasText(statut)) body.append("Statut : ").append(statut).append("\n");
         if (StringUtils.hasText(echeanceIso8601)) body.append("Échéance : ").append(echeanceIso8601).append("\n");
@@ -98,10 +101,18 @@ public class NotificationServiceImpl implements NotificationService {
     @Async
     public void sendProjectInvitation(String toEmail, String projetNom, @Nullable String inviterName) {
         String subject = "Invitation au projet " + (StringUtils.hasText(projetNom) ? projetNom : "");
-        String body = "Bonjour,\n\n" +
-                (StringUtils.hasText(inviterName) ? inviterName : "Un administrateur") +
-                " vous a invité à rejoindre le projet " + (StringUtils.hasText(projetNom) ? projetNom : "(sans nom)") + ".\n\n" +
-                "Message automatique.";
+        String body = """
+                Bonjour,
+
+                Vous avez été invité(e) à rejoindre le projet "%s" sur PMT.
+                Pour rejoindre le projet, ouvrez l’application et acceptez l’invitation dans “Mes invitations”.
+                - Si vous avez déjà un compte, connectez‑vous avec votre e‑mail.
+                - Sinon, créez un compte avec cette adresse e‑mail, puis acceptez l’invitation.
+
+                Ouvrir l’application : %s
+
+                Message automatique.
+                """.formatted(StringUtils.hasText(projetNom) ? projetNom : "(sans nom)", frontBaseUrl);
         sendEmailFrom(null, toEmail, subject, body);
     }
 }

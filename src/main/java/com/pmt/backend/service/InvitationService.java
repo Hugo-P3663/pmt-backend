@@ -8,6 +8,7 @@ import java.util.UUID;
 public interface InvitationService {
     List<Invitation> listByProjet(UUID actorId, UUID projetId);
     Invitation send(UUID actorId, UUID projetId, String email);
-    Invitation updateStatut(UUID invitationId, String statut);
+    Invitation updateStatut(UUID actorId, UUID invitationId, String statut);
     void delete(UUID actorId, UUID invitationId);
+    List<Invitation> listMine(UUID actorId);
 }

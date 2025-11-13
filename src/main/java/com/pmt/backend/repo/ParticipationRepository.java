@@ -13,5 +13,6 @@ public interface ParticipationRepository extends JpaRepository<Participation, Pa
     List<Participation> findByProjet(Projet projet);
     List<Participation> findByUtilisateur(Utilisateur utilisateur);
     boolean existsByUtilisateurAndProjet(Utilisateur utilisateur, Projet projet);
-    List<Participation> findByProjetId(UUID projetId);
+    List<Participation> findByUtilisateur_Id(UUID utilisateurId);
+    List<Participation> findByProjet_Id(UUID projetId);
 }

@@ -42,6 +42,11 @@ public class ProjetServiceImpl implements ProjetService {
     }
 
     @Override
+    public List<Projet> listMine(UUID actorId) {
+        return repo.findAllByParticipant(actorId);
+    }
+
+    @Override
     public Projet get(UUID id) {
         return repo.findById(id).orElseThrow(() -> new NotFoundException("Projet introuvable: " + id));
     }
