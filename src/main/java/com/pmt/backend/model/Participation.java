@@ -23,8 +23,7 @@ public class Participation {
     private Projet projet;
 
     @Enumerated(EnumType.STRING)
-    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.NAMED_ENUM)
-    @Column(name="role", columnDefinition="type_role", nullable=false)
+    @Column(name = "role", nullable = false, length = 32)
     private Role role;
 
     @Column(name = "rejoint_le", nullable = false)

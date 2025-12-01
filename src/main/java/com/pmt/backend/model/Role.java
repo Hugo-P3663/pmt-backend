@@ -1,4 +1,7 @@
 package com.pmt.backend.model;
 
-public enum Role { administrateur, membre, observateur }
-
+public enum Role {
+    administrateur,
+    membre,
+    observateur
+}

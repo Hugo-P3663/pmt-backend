@@ -4,7 +4,6 @@ import jakarta.persistence.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.annotations.UuidGenerator;
-import org.hibernate.dialect.PostgreSQLEnumJdbcType;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -35,10 +34,8 @@ public class Tache {
     private String priorite;
 
     @Enumerated(EnumType.STRING)
-    @org.hibernate.annotations.JdbcType(PostgreSQLEnumJdbcType.class)
-    @Column(name = "statut", columnDefinition = "statut_tache", nullable = false)
+    @Column(name = "statut", nullable = false, length = 32)
     private StatutTache statut;
-
 
     @Column(name = "echeance_le")
     private OffsetDateTime echeanceLe;
