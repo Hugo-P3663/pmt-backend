@@ -17,9 +17,11 @@ import jakarta.validation.ConstraintViolationException;
 
 import java.util.Objects;
 
+// Gestion centralisée des exceptions pour toutes les API REST
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    // 404
     @ExceptionHandler(NotFoundException.class)
     public ResponseEntity<ErrorResponse> handleNotFound(NotFoundException ex, HttpServletRequest req) {
         ErrorResponse body = new ErrorResponse(
@@ -31,6 +33,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body);
     }
 
+    // 409
     @ExceptionHandler(ConflictException.class)
     public ResponseEntity<ErrorResponse> handleConflict(ConflictException ex, HttpServletRequest req) {
         ErrorResponse body = new ErrorResponse(
@@ -42,6 +45,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
     }
 
+    // 403
     @ExceptionHandler(ForbiddenException.class)
     public ResponseEntity<ErrorResponse> handleForbidden(ForbiddenException ex, HttpServletRequest req) {
         ErrorResponse body = new ErrorResponse(
@@ -53,6 +57,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
     }
 
+    // 400
     @ExceptionHandler(BadRequestException.class)
     public ResponseEntity<ErrorResponse> handleBadRequest(BadRequestException ex, HttpServletRequest req) {
         ErrorResponse body = new ErrorResponse(
@@ -64,6 +69,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(body);
     }
 
+    // 400 pour les erreurs de validation des @RequestBody (@Valid)
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException ex, HttpServletRequest req) {
         ErrorResponse body = new ErrorResponse(
@@ -80,6 +86,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(body);
     }
 
+    // 400 pour les violations de contraintes (Bean Validation / JPA)
     @ExceptionHandler({ ConstraintViolationException.class, TransactionSystemException.class })
     public ResponseEntity<ErrorResponse> handleConstraint(Throwable ex, HttpServletRequest req) {
         ErrorResponse body = new ErrorResponse(
@@ -88,6 +95,7 @@ public class GlobalExceptionHandler {
                 "Violation de contrainte",
                 req.getRequestURI()
         );
+        // Cherche une ConstraintViolationException dans la chaîne de causes
         ConstraintViolationException cve = unwrapConstraintViolation(ex);
         if (cve != null) {
             for (ConstraintViolation<?> v : cve.getConstraintViolations()) {
@@ -98,6 +106,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(body);
     }
 
+    // 409 pour les erreurs d’intégrité en base
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> handleDataIntegrity(DataIntegrityViolationException ex, HttpServletRequest req) {
         ErrorResponse body = new ErrorResponse(
@@ -109,6 +118,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
     }
 
+    // 400 si un paramètre obligatoire de la requête est manquant
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public ResponseEntity<ErrorResponse> handleMissingParam(MissingServletRequestParameterException ex, HttpServletRequest req) {
         ErrorResponse body = new ErrorResponse(
@@ -120,6 +130,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(body);
     }
 
+    // 500 par défaut pour toute autre exception non gérée
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneric(Exception ex, HttpServletRequest req) {
         ErrorResponse body = new ErrorResponse(
@@ -133,6 +144,7 @@ public class GlobalExceptionHandler {
                 .body(body);
     }
 
+    // Remonte récursivement la cause pour trouver une ConstraintViolationException
     private ConstraintViolationException unwrapConstraintViolation(Throwable ex) {
         Throwable cur = ex;
         while (cur != null) {

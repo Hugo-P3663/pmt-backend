@@ -14,20 +14,26 @@ import org.springframework.util.StringUtils;
 @Service
 public class NotificationServiceImpl implements NotificationService {
 
+    // Logger pour tracer l'envoi des emails
     private static final Logger log = LoggerFactory.getLogger(NotificationServiceImpl.class);
 
+    // Sender SMTP optionnel
     @Nullable
     private final JavaMailSender mailSender;
 
+    // Adresse "from" applicative
     @Value("${app.mail.from:}")
     private String appFrom;
 
+    // Utilisateur SMTP par défaut
     @Value("${spring.mail.username:}")
     private String smtpUser;
 
+    // URL de base du front utilisée dans les liens envoyés par email
     @Value("${app.front.base-url:https://app.example.com}")
     private String frontBaseUrl;
 
+    // Flag de désactivation globale de l'envoi d'emails (mode debug / local)
     @Value("${app.mail.disabled:false}")
     private boolean mailDisabled;
 
@@ -35,6 +41,7 @@ public class NotificationServiceImpl implements NotificationService {
         this.mailSender = mailSender;
     }
 
+    // Détermine l'adresse d'expéditeur
     private String effectiveFrom() {
         if (StringUtils.hasText(appFrom)) return appFrom;
         if (StringUtils.hasText(smtpUser)) return smtpUser;
@@ -50,6 +57,7 @@ public class NotificationServiceImpl implements NotificationService {
         }
         final String from = effectiveFrom();
 
+        // Si les mails sont désactivés ou aucun sender n'est configuré, on log juste le contenu
         if (mailDisabled || mailSender == null) {
             log.info("[no-mail] to='{}' subject='{}' text='{}' (from='{}')", to, subject, text, from);
             return;
@@ -60,6 +68,7 @@ public class NotificationServiceImpl implements NotificationService {
             msg.setSubject(subject);
             msg.setText(text);
             msg.setFrom(from);
+            // Permet au destinataire de répondre directement à la personne à l'origine de l'action
             if (StringUtils.hasText(actorEmail)) msg.setReplyTo(actorEmail);
             mailSender.send(msg);
             log.info("[mail] sent to='{}' subject='{}' from='{}'", to, subject, from);
@@ -78,7 +87,10 @@ public class NotificationServiceImpl implements NotificationService {
                                  String tacheTitre,
                                  @Nullable String statut,
                                  @Nullable String echeanceIso8601) {
+        // Objet d'email
         String subject = "Nouvelle tâche assignée : #" + tacheId + " — " + tacheTitre;
+
+        // Corps de l’email
         StringBuilder body = new StringBuilder();
         body.append("Bonjour");
         body.append(",\n\n");
@@ -94,13 +106,16 @@ public class NotificationServiceImpl implements NotificationService {
         if (StringUtils.hasText(statut)) body.append("Statut : ").append(statut).append("\n");
         if (StringUtils.hasText(echeanceIso8601)) body.append("Échéance : ").append(echeanceIso8601).append("\n");
         body.append("\nMessage automatique.");
+
         sendEmailFrom(actorEmail, assigneeEmail, subject, body.toString());
     }
 
     @Override
     @Async
     public void sendProjectInvitation(String toEmail, String projetNom, @Nullable String inviterName) {
+        // Objet d'email pour une invitation à un projet
         String subject = "Invitation au projet " + (StringUtils.hasText(projetNom) ? projetNom : "");
+        // Corps d’email
         String body = """
                 Bonjour,
 
@@ -113,6 +128,7 @@ public class NotificationServiceImpl implements NotificationService {
 
                 Message automatique.
                 """.formatted(StringUtils.hasText(projetNom) ? projetNom : "(sans nom)", frontBaseUrl);
+
         sendEmailFrom(null, toEmail, subject, body);
     }
 }

@@ -37,6 +37,7 @@ public class TacheServiceImpl implements TacheService {
 
     @Override
     public List<Tache> listAll(UUID actorId) {
+        // Retourne toutes les tâches
         return repo.findAll();
     }
 
@@ -68,6 +69,7 @@ public class TacheServiceImpl implements TacheService {
             throw new IllegalArgumentException("projet requis");
         }
         UUID projetId = t.getProjet().getId();
+        // Seuls administrateur et membre peuvent créer des tâches pour un projet
         perm.requireRole(projetId, actorId, Role.administrateur, Role.membre);
         Projet p = projetRepo.findById(projetId)
                 .orElseThrow(() -> new NotFoundException("Projet introuvable: " + projetId));
@@ -81,6 +83,7 @@ public class TacheServiceImpl implements TacheService {
         Tache cur = repo.findById(id).orElseThrow(() -> new NotFoundException("Tâche introuvable: " + id));
         perm.requireRole(cur.getProjet().getId(), actorId, Role.administrateur, Role.membre);
 
+        // Sauvegarde des anciennes valeurs pour enregistrer un historique des modifications
         String oldTitre = cur.getTitre();
         String oldDesc = cur.getDescription();
         String oldPriorite = cur.getPriorite();
@@ -93,6 +96,7 @@ public class TacheServiceImpl implements TacheService {
 
         Tache saved = repo.save(cur);
 
+        // Trace les changements champ par champ dans l’historique
         logChange(saved, actorId, "titre", oldTitre, saved.getTitre());
         logChange(saved, actorId, "description", oldDesc, saved.getDescription());
         logChange(saved, actorId, "priorite", oldPriorite, saved.getPriorite());
@@ -132,6 +136,7 @@ public class TacheServiceImpl implements TacheService {
         if (ancien == nouveauStatut) return cur;
 
         cur.setStatut(nouveauStatut);
+        // Si la tâche est marquée terminée sans date de fin, on met la date courante
         if (nouveauStatut == StatutTache.termine && cur.getEcheanceLe() == null) {
             cur.setEcheanceLe(OffsetDateTime.now());
         }
@@ -158,6 +163,7 @@ public class TacheServiceImpl implements TacheService {
         OffsetDateTime newVal = dateFinIso8601 != null && !dateFinIso8601.isBlank()
                 ? OffsetDateTime.parse(dateFinIso8601) : null;
 
+        // Log dans l’historique uniquement si la valeur change réellement
         if ((oldVal == null && newVal != null) || (oldVal != null && !oldVal.equals(newVal))) {
             HistoriqueDeTache h = new HistoriqueDeTache();
             h.setTache(cur);

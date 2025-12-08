@@ -1,4 +1,4 @@
--- Clean + Create (DEV)
+-- Clean + Create
 
 -- Sécurité encodage
 SET client_encoding = 'UTF8';
@@ -7,44 +7,7 @@ SET standard_conforming_strings = on;
 -- Extension UUID
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
--- 1) Nettoyage complet (ordre respecte les dépendances)
-DO $$
-BEGIN
-  IF to_regclass('public.tache_assignee') IS NOT NULL THEN
-    EXECUTE 'DROP TABLE public.tache_assignee CASCADE';
-END IF;
-  IF to_regclass('public.historique_de_tache') IS NOT NULL THEN
-    EXECUTE 'DROP TABLE public.historique_de_tache CASCADE';
-END IF;
-  IF to_regclass('public.invitation') IS NOT NULL THEN
-    EXECUTE 'DROP TABLE public.invitation CASCADE';
-END IF;
-  IF to_regclass('public.participation') IS NOT NULL THEN
-    EXECUTE 'DROP TABLE public.participation CASCADE';
-END IF;
-  IF to_regclass('public.tache') IS NOT NULL THEN
-    EXECUTE 'DROP TABLE public.tache CASCADE';
-END IF;
-  IF to_regclass('public.projet') IS NOT NULL THEN
-    EXECUTE 'DROP TABLE public.projet CASCADE';
-END IF;
-  IF to_regclass('public.utilisateur') IS NOT NULL THEN
-    EXECUTE 'DROP TABLE public.utilisateur CASCADE';
-END IF;
-END$$;
-
--- 1.b) Supprimer d'anciens types ENUM inutiles s'ils existent (DEV)
-DO $$
-BEGIN
-  IF EXISTS (SELECT 1 FROM pg_type WHERE typname = 'statut_tache') THEN
-    EXECUTE 'DROP TYPE statut_tache';
-END IF;
-  IF EXISTS (SELECT 1 FROM pg_type WHERE typname = 'type_role') THEN
-    EXECUTE 'DROP TYPE type_role';
-END IF;
-END$$;
-
--- 2) Création du schéma avec VARCHAR + CHECK (pas d'ENUM natif)
+-- Création du schéma avec VARCHAR + CHECK (pas d'ENUM natif)
 
 CREATE TABLE utilisateur (
                              id uuid PRIMARY KEY,

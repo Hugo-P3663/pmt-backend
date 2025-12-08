@@ -5,9 +5,21 @@ import java.io.Serializable;
 import java.util.Objects;
 import java.util.UUID;
 
+/**
+ * Clé primaire composite pour l'entité {@code Participation},
+ * composée de l'identifiant de l'utilisateur et de l'identifiant du projet.
+ */
 @Embeddable
 public class ParticipationId implements Serializable {
+
+    /**
+     * Identifiant de l'utilisateur participant au projet.
+     */
     private UUID utilisateurId;
+
+    /**
+     * Identifiant du projet auquel l'utilisateur participe.
+     */
     private UUID projetId;
 
     public ParticipationId() {}

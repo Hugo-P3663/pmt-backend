@@ -58,12 +58,14 @@ public class ProjetServiceImpl implements ProjetService {
                 .orElseThrow(() -> new NotFoundException("Utilisateur introuvable: " + actorId));
         p.setAdmin(actor);
 
+        // Empêche l'admin de créer deux projets avec le même nom
         if (repo.existsByAdminAndNom(actor, p.getNom())) {
             throw new ConflictException("Nom de projet déjà utilisé par cet administrateur: " + p.getNom());
         }
 
         Projet saved = repo.save(p);
 
+        // Ajoute automatiquement l'admin comme participant administrateur du projet
         Participation part = new Participation();
         part.setId(new ParticipationId(actor.getId(), saved.getId()));
         part.setUtilisateur(actor);
@@ -79,11 +81,13 @@ public class ProjetServiceImpl implements ProjetService {
     @Transactional
     public Projet update(UUID actorId, UUID id, Projet p) {
         Projet cur = get(id);
+        // Seul un administrateur du projet peut le modifier
         perm.requireRole(cur.getId(), actorId, Role.administrateur);
 
         boolean adminChange = p.getAdmin() != null && !p.getAdmin().getId().equals(cur.getAdmin().getId());
         boolean nameChange = p.getNom() != null && !p.getNom().equals(cur.getNom());
         if (adminChange || nameChange) {
+            // Vérifie qu'on ne crée pas un doublon
             Utilisateur admin = adminChange ? p.getAdmin() : cur.getAdmin();
             String nom = nameChange ? p.getNom() : cur.getNom();
             if (repo.existsByAdminAndNom(admin, nom)) {
@@ -101,6 +105,7 @@ public class ProjetServiceImpl implements ProjetService {
     @Transactional
     public void delete(UUID actorId, UUID id) {
         Projet cur = get(id);
+        // Suppression réservée à un administrateur du projet
         perm.requireRole(cur.getId(), actorId, Role.administrateur);
         repo.delete(cur);
     }

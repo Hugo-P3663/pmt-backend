@@ -29,7 +29,9 @@ import java.util.UUID;
 @Service
 public class InvitationServiceImpl implements InvitationService {
 
+    // Statuts considérés comme "actifs"
     private static final List<String> ACTIVE_STATUSES = Arrays.asList("envoyee", "en_attente");
+    // Statuts finaux : l'invitation est terminée et ne doit plus être réutilisée
     private static final List<String> TERMINAL_STATUSES = Arrays.asList("acceptee", "refusee", "expiree", "echouee");
 
     private final InvitationRepository repo;
@@ -55,16 +57,23 @@ public class InvitationServiceImpl implements InvitationService {
 
     @Override
     public List<Invitation> listByProjet(UUID actorId, UUID projetId) {
+        // Vérifie que l'utilisateur est bien participant du projet
         perm.requireParticipant(projetId, actorId);
+
+        // Charge le projet ou renvoie 404 s'il n'existe pas
         Projet p = projetRepo.findById(projetId)
                 .orElseThrow(() -> new NotFoundException("Projet introuvable: " + projetId));
+
+        // Liste toutes les invitations liées à ce projet
         return repo.findByProjet(p);
     }
 
     @Override
     @Transactional
     public Invitation send(UUID actorId, UUID projetId, String emailRaw) {
+        // Seul un administrateur du projet peut envoyer des invitations
         perm.requireRole(projetId, actorId, Role.administrateur);
+
         Projet p = projetRepo.findById(projetId)
                 .orElseThrow(() -> new NotFoundException("Projet introuvable: " + projetId));
 
@@ -73,10 +82,12 @@ public class InvitationServiceImpl implements InvitationService {
             throw new BadRequestException("Email invalide");
         }
 
+        // Empêche d'avoir deux invitations actives pour le même email sur ce projet
         repo.findFirstByProjetAndEmailAndStatutIn(p, email, ACTIVE_STATUSES).ifPresent(inv -> {
             throw new BadRequestException("Une invitation est déjà en cours pour cet email.");
         });
 
+        // Création d'une nouvelle invitation
         Invitation i = new Invitation();
         i.setProjet(p);
         i.setEmail(email);
@@ -85,8 +96,10 @@ public class InvitationServiceImpl implements InvitationService {
 
         Invitation saved = repo.save(i);
 
+        // Publication d'un événement pour déclencher l’envoi de la notification
         String inviterName = null;
         publisher.publishEvent(new InvitationCreatedEvent(p.getId(), p.getNom(), email, inviterName));
+
         return saved;
     }
 
@@ -98,6 +111,7 @@ public class InvitationServiceImpl implements InvitationService {
 
         String statut = normalizeStatut(statutRaw);
 
+        // Si l’invitation est acceptée, on ajoute l’utilisateur comme membre du projet
         if ("acceptee".equals(statut)) {
             Utilisateur u = userRepo.findById(actorId)
                     .orElseThrow(() -> new NotFoundException("Utilisateur introuvable: " + actorId));
@@ -105,6 +119,7 @@ public class InvitationServiceImpl implements InvitationService {
             String invited = normalizeEmail(cur.getEmail());
             String userEmail = normalizeEmail(u.getEmail());
             if (!invited.equals(userEmail)) {
+                // L’utilisateur connecté n’est pas le destinataire de l’invitation
                 throw new BadRequestException("Cette invitation n’est pas destinée à votre e-mail.");
             }
 
@@ -121,6 +136,7 @@ public class InvitationServiceImpl implements InvitationService {
             }
         }
 
+        // Mise à jour du statut et de la date de réponse si statut final
         cur.setStatut(statut);
         if (TERMINAL_STATUSES.contains(statut)) {
             cur.setReponduLe(OffsetDateTime.now());
@@ -133,22 +149,28 @@ public class InvitationServiceImpl implements InvitationService {
     public void delete(UUID actorId, UUID invitationId) {
         Invitation cur = repo.findById(invitationId)
                 .orElseThrow(() -> new NotFoundException("Invitation introuvable: " + invitationId));
+
+        // Seul un administrateur du projet peut supprimer une invitation
         perm.requireRole(cur.getProjet().getId(), actorId, Role.administrateur);
+
         repo.delete(cur);
     }
 
     @Override
     public List<Invitation> listMine(UUID actorId) {
+        // Récupère l'utilisateur, puis liste les invitations envoyées à son email
         var user = userRepo.findById(actorId)
                 .orElseThrow(() -> new NotFoundException("Utilisateur introuvable: " + actorId));
         return repo.findByEmail(normalizeEmail(user.getEmail()));
     }
 
+    // Normalise l'email pour uniformiser les comparaisons
     private String normalizeEmail(String email) {
         if (email == null) return null;
         return email.trim().toLowerCase(Locale.ROOT);
     }
 
+    // Valide et normalise le statut, lève une 400 si le statut est inconnu
     private String normalizeStatut(String s) {
         if (s == null) return "envoyee";
         s = s.trim().toLowerCase(Locale.ROOT);

@@ -40,12 +40,14 @@ public class ParticipationServiceImpl implements ParticipationService {
 
     @Override
     public List<Participation> listByProjet(UUID actorId, UUID projetId) {
+        // Seuls les participants au projet peuvent voir ses membres
         perm.requireParticipant(projetId, actorId);
         return repo.findByProjet_Id(projetId);
     }
 
     @Override
     public List<Participation> listByUtilisateur(UUID actorId, UUID utilisateurId) {
+        // Un utilisateur ne peut voir que ses propres participations
         if (!actorId.equals(utilisateurId)) {
             throw new ForbiddenException("Accès refusé");
         }
@@ -57,7 +59,9 @@ public class ParticipationServiceImpl implements ParticipationService {
     @Override
     @Transactional
     public Participation add(UUID actorId, UUID projetId, UUID utilisateurId, String roleValue) {
+        // Seul un administrateur du projet peut ajouter des participants
         perm.requireRole(projetId, actorId, Role.administrateur);
+
         Projet p = projetRepo.findById(projetId)
                 .orElseThrow(() -> new NotFoundException("Projet introuvable: " + projetId));
         Utilisateur u = utilisateurRepo.findById(utilisateurId)
@@ -80,13 +84,16 @@ public class ParticipationServiceImpl implements ParticipationService {
     @Override
     @Transactional
     public Participation changeRole(UUID actorId, UUID projetId, UUID utilisateurId, String roleValue) {
+        // Seul un administrateur du projet peut changer les rôles
         perm.requireRole(projetId, actorId, Role.administrateur);
+
         ParticipationId id = new ParticipationId(utilisateurId, projetId);
         Participation cur = repo.findById(id)
                 .orElseThrow(() -> new NotFoundException("Participation introuvable"));
 
         Role newRole = toRole(roleValue);
 
+        // Empêche de retirer le dernier administrateur du projet
         if (cur.getRole() == Role.administrateur && newRole != Role.administrateur) {
             long admins = repo.findByProjet_Id(projetId).stream()
                     .filter(p -> p.getRole() == Role.administrateur)
@@ -103,11 +110,14 @@ public class ParticipationServiceImpl implements ParticipationService {
     @Override
     @Transactional
     public void remove(UUID actorId, UUID projetId, UUID utilisateurId) {
+        // Seul un administrateur du projet peut retirer un participant
         perm.requireRole(projetId, actorId, Role.administrateur);
+
         ParticipationId id = new ParticipationId(utilisateurId, projetId);
         Participation cur = repo.findById(id)
                 .orElseThrow(() -> new NotFoundException("Participation introuvable"));
 
+        // Empêche de supprimer le dernier administrateur du projet
         if (cur.getRole() == Role.administrateur) {
             long admins = repo.findByProjet_Id(projetId).stream()
                     .filter(p -> p.getRole() == Role.administrateur)
@@ -120,6 +130,7 @@ public class ParticipationServiceImpl implements ParticipationService {
         repo.delete(cur);
     }
 
+    // Conversion d’une chaîne de caractères en énumération Role
     private Role toRole(String roleValue) {
         return switch (roleValue) {
             case "administrateur" -> Role.administrateur;

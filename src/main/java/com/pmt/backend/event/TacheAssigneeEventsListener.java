@@ -14,7 +14,9 @@ import java.util.stream.Collectors;
 @Component
 public class TacheAssigneeEventsListener {
 
+    // Envoie les notifications liées aux tâches
     private final NotificationService notificationService;
+    // Utilisé pour récupérer les participants d’un projet
     private final ParticipationRepository participationRepository;
 
     public TacheAssigneeEventsListener(NotificationService notificationService,
@@ -23,9 +25,12 @@ public class TacheAssigneeEventsListener {
         this.participationRepository = participationRepository;
     }
 
+    // Après la validation de la transaction, envoie une notification à l’assigné
+    // puis à tous les autres membres du projet
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onAssigned(TacheAssigneeCreatedEvent evt) {
+        // Notification principale pour la personne à qui la tâche est assignée
         notificationService.sendTaskAssigned(
                 evt.actorEmail(),
                 evt.assigneeEmail(),
@@ -37,6 +42,7 @@ public class TacheAssigneeEventsListener {
                 evt.echeanceIso8601()
         );
 
+        // Récupère les emails des autres participants du projet
         Set<String> otherEmails = participationRepository.findByProjet_Id(evt.projetId())
                 .stream()
                 .map(p -> p.getUtilisateur() != null ? p.getUtilisateur().getEmail() : null)
@@ -44,6 +50,7 @@ public class TacheAssigneeEventsListener {
                 .filter(e -> !e.equalsIgnoreCase(evt.assigneeEmail()))
                 .collect(Collectors.toSet());
 
+        // Envoie une notification à chaque autre participant
         for (String email : otherEmails) {
             notificationService.sendTaskAssigned(
                     evt.actorEmail(),

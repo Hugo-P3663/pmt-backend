@@ -46,6 +46,7 @@ public class UtilisateurServiceImpl implements UtilisateurService {
         if (!StringUtils.hasText(email)) {
             throw new ConflictException("Email requis");
         }
+        // Empêche d’enregistrer deux comptes avec le même email
         if (repo.existsByEmailIgnoreCase(email)) {
             throw new ConflictException("Email déjà utilisé: " + email);
         }
@@ -61,6 +62,7 @@ public class UtilisateurServiceImpl implements UtilisateurService {
         if (!StringUtils.hasText(email)) {
             throw new ConflictException("Email requis");
         }
+        // Autorise le même email mais bloque si un autre compte l’utilise déjà
         if (!cur.getEmail().equalsIgnoreCase(email) && repo.existsByEmailIgnoreCase(email)) {
             throw new ConflictException("Email déjà utilisé: " + email);
         }
@@ -77,6 +79,7 @@ public class UtilisateurServiceImpl implements UtilisateurService {
         repo.delete(cur);
     }
 
+    // Normalise l'email pour fiabiliser les comparaisons en base
     private String normalizeEmail(String email) {
         if (email == null) return null;
         return email.trim().toLowerCase(Locale.ROOT);

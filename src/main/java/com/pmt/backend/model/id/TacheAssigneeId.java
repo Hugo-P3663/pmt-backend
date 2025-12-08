@@ -5,9 +5,21 @@ import java.io.Serializable;
 import java.util.Objects;
 import java.util.UUID;
 
+/**
+ * Clé primaire composite pour l'entité {@code TacheAssignee},
+ * composée de l'identifiant de la tâche et de l'identifiant de l'utilisateur assigné.
+ */
 @Embeddable
 public class TacheAssigneeId implements Serializable {
+
+    /**
+     * Identifiant de la tâche.
+     */
     private UUID tacheId;
+
+    /**
+     * Identifiant de l'utilisateur assigné à la tâche.
+     */
     private UUID utilisateurId;
 
     public TacheAssigneeId() {}

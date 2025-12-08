@@ -48,6 +48,7 @@ public class TacheAssigneeServiceImpl implements TacheAssigneeService {
     public List<TacheAssignee> listByTache(UUID actorId, UUID tacheId) {
         Tache t = tacheRepo.findById(tacheId)
                 .orElseThrow(() -> new NotFoundException("Tâche introuvable: " + tacheId));
+        // Seuls les participants au projet peuvent voir les assignations de la tâche
         perm.requireParticipant(t.getProjet().getId(), actorId);
         return repo.findByTache(t);
     }
@@ -56,6 +57,7 @@ public class TacheAssigneeServiceImpl implements TacheAssigneeService {
     public List<TacheAssignee> listByUtilisateur(UUID actorId, UUID utilisateurId) {
         Utilisateur u = utilisateurRepo.findById(utilisateurId)
                 .orElseThrow(() -> new NotFoundException("Utilisateur introuvable: " + utilisateurId));
+        // Ici pas de restriction particulière : on retourne toutes les tâches assignées à cet utilisateur
         return repo.findByUtilisateur(u);
     }
 
@@ -66,11 +68,13 @@ public class TacheAssigneeServiceImpl implements TacheAssigneeService {
                 .orElseThrow(() -> new NotFoundException("Tâche introuvable: " + tacheId));
         UUID projetId = t.getProjet().getId();
 
+        // Seuls administrateur et membre du projet peuvent assigner des tâches
         perm.requireRole(projetId, actorId, Role.administrateur, Role.membre);
 
         Utilisateur u = utilisateurRepo.findById(utilisateurId)
                 .orElseThrow(() -> new NotFoundException("Utilisateur introuvable: " + utilisateurId));
 
+        // On n’autorise l’assignation que si l’utilisateur fait partie du projet
         if (!participationRepo.existsByUtilisateurAndProjet(u, t.getProjet())) {
             throw new ForbiddenException("Assignation interdite: utilisateur non membre du projet");
         }
@@ -86,6 +90,7 @@ public class TacheAssigneeServiceImpl implements TacheAssigneeService {
         ta.setAssigneLe(OffsetDateTime.now());
         TacheAssignee saved = repo.save(ta);
 
+        // Ajout d'une entrée d’historique pour tracer l’assignation
         HistoriqueDeTache h = new HistoriqueDeTache();
         h.setTache(t);
         utilisateurRepo.findById(actorId).ifPresent(h::setAuteur);
@@ -95,6 +100,7 @@ public class TacheAssigneeServiceImpl implements TacheAssigneeService {
         h.setCreeLe(OffsetDateTime.now());
         histRepo.save(h);
 
+        // Prépare les données pour l’événement
         String actorEmail = utilisateurRepo.findById(actorId).map(Utilisateur::getEmail).orElse(null);
         String echeance = t.getEcheanceLe() != null ? t.getEcheanceLe().toString() : null;
         String statut = t.getStatut() != null ? t.getStatut().name() : null;
@@ -121,13 +127,14 @@ public class TacheAssigneeServiceImpl implements TacheAssigneeService {
         Tache t = tacheRepo.findById(tacheId)
                 .orElseThrow(() -> new NotFoundException("Tâche introuvable: " + tacheId));
 
+        // Seuls administrateur et membre du projet peuvent désassigner
         perm.requireRole(t.getProjet().getId(), actorId, Role.administrateur, Role.membre);
 
         TacheAssigneeId id = new TacheAssigneeId(tacheId, utilisateurId);
-
         TacheAssignee cur = repo.findById(id)
                 .orElseThrow(() -> new NotFoundException("Assignation introuvable"));
 
+        // Historise la désaffectation
         HistoriqueDeTache h = new HistoriqueDeTache();
         h.setTache(t);
         utilisateurRepo.findById(actorId).ifPresent(h::setAuteur);

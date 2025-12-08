@@ -2,6 +2,7 @@ package com.pmt.backend.event;
 
 import java.util.UUID;
 
+// Événement déclenché quand une tâche est assignée à un utilisateur
 public record TacheAssigneeCreatedEvent(
         UUID projetId,
         UUID tacheId,

@@ -29,8 +29,14 @@ public class HistoriqueDeTacheServiceImpl implements HistoriqueDeTacheService {
 
     @Override
     public List<HistoriqueDeTache> listByTache(UUID actorId, UUID tacheId) {
-        Tache t = tacheRepo.findById(tacheId).orElseThrow(() -> new NotFoundException("Tâche introuvable: " + tacheId));
+        // Récupère la tâche ou lance une 404 si elle n’existe pas
+        Tache t = tacheRepo.findById(tacheId)
+                .orElseThrow(() -> new NotFoundException("Tâche introuvable: " + tacheId));
+
+        // Vérifie que l’acteur est bien participant au projet de la tâche
         perm.requireParticipant(t.getProjet().getId(), actorId);
+
+        // Retourne l’historique trié du plus récent au plus ancien
         return repo.findByTacheOrderByCreeLeDesc(t);
     }
 }
