@@ -11,6 +11,9 @@ jobs:
   build-test-push:
     runs-on: ubuntu-latest
 
+    env:
+      SPRING_PROFILES_ACTIVE: test
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -23,7 +26,7 @@ jobs:
           cache: "maven"
 
       - name: Build and run tests with coverage (JaCoCo)
-        run: mvn -B verify
+        run: mvn -B verify -Dspring.profiles.active=test
 
       - name: Login to Docker Hub
         if: github.ref == 'refs/heads/main'
