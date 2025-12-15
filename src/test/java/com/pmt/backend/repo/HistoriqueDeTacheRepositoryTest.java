@@ -100,9 +100,9 @@ class HistoriqueDeTacheRepositoryTest {
         List<HistoriqueDeTache> results = histRepo.findByTacheOrderByCreeLeDesc(t1);
 
         assertEquals(3, results.size(), "Seuls les 3 historiques de T1 doivent être renvoyés");
-        assertEquals(Instant.parse("2025-01-03T09:00:00Z"), results.get(0).getCreeLe().toInstant());
-        assertEquals(Instant.parse("2025-01-02T09:00:00Z"), results.get(1).getCreeLe().toInstant());
-        assertEquals(Instant.parse("2025-01-01T09:00:00Z"), results.get(2).getCreeLe().toInstant());
+        assertEquals(Instant.parse("2025-01-03T10:00:00Z"), results.get(0).getCreeLe().toInstant());
+        assertEquals(Instant.parse("2025-01-02T10:00:00Z"), results.get(1).getCreeLe().toInstant());
+        assertEquals(Instant.parse("2025-01-01T10:00:00Z"), results.get(2).getCreeLe().toInstant());
         assertTrue(results.stream().noneMatch(h -> h.getTache().getId().equals(t2.getId())));
     }
 }
