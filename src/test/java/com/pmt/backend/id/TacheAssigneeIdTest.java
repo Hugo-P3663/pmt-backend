@@ -5,10 +5,12 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.pmt.backend.model.id.ParticipationId;
 import com.pmt.backend.model.id.TacheAssigneeId;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.context.ActiveProfiles;
 
 import java.util.UUID;
 
 
+@ActiveProfiles("test")
 class TacheAssigneeIdTest {
 
     @Test

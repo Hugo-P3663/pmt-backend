@@ -4,11 +4,14 @@ import com.pmt.backend.service.NotificationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
+import org.springframework.test.context.ActiveProfiles;
 
 import java.util.UUID;
 
 import static org.mockito.Mockito.*;
 
+
+@ActiveProfiles("test")
 class InvitationEventsListenerTest {
 
     private NotificationService notificationService;
