@@ -9,7 +9,7 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 -- Création du schéma avec VARCHAR + CHECK (pas d'ENUM natif)
 
-CREATE TABLE utilisateur (
+CREATE TABLE IF NOT EXISTS utilisateur (
                              id uuid PRIMARY KEY,
                              nom_utilisateur varchar(50) NOT NULL,
                              email varchar(255) NOT NULL UNIQUE,
@@ -18,7 +18,7 @@ CREATE TABLE utilisateur (
                              maj_le timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE TABLE projet (
+CREATE TABLE IF NOT EXISTS projet (
                         id uuid PRIMARY KEY,
                         admin_id uuid NOT NULL REFERENCES utilisateur(id) ON DELETE RESTRICT,
                         nom varchar(140) NOT NULL,
@@ -29,7 +29,7 @@ CREATE TABLE projet (
                         CONSTRAINT uq_projet_admin_nom UNIQUE (admin_id, nom)
 );
 
-CREATE TABLE tache (
+CREATE TABLE IF NOT EXISTS tache (
                        id uuid PRIMARY KEY,
                        projet_id uuid NOT NULL REFERENCES projet(id) ON DELETE CASCADE,
                        titre varchar(140) NOT NULL,
@@ -40,9 +40,9 @@ CREATE TABLE tache (
                        cree_le timestamptz NOT NULL DEFAULT now(),
                        maj_le timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX idx_tache_projet_statut ON tache(projet_id, statut);
+CREATE INDEX IF NOT EXISTS idx_tache_projet_statut ON tache(projet_id, statut);
 
-CREATE TABLE participation (
+CREATE TABLE IF NOT EXISTS participation (
                                utilisateur_id uuid NOT NULL REFERENCES utilisateur(id) ON DELETE CASCADE,
                                projet_id uuid NOT NULL REFERENCES projet(id) ON DELETE CASCADE,
                                role varchar(32) NOT NULL CHECK (role IN ('administrateur','membre','observateur')),
@@ -50,7 +50,7 @@ CREATE TABLE participation (
                                PRIMARY KEY (utilisateur_id, projet_id)
 );
 
-CREATE TABLE invitation (
+CREATE TABLE IF NOT EXISTS invitation (
                             id uuid PRIMARY KEY,
                             projet_id uuid NOT NULL REFERENCES projet(id) ON DELETE CASCADE,
                             email varchar(255) NOT NULL,
@@ -59,7 +59,7 @@ CREATE TABLE invitation (
                             repondu_le timestamptz
 );
 
-CREATE TABLE historique_de_tache (
+CREATE TABLE IF NOT EXISTS historique_de_tache (
                                      id bigserial PRIMARY KEY,
                                      tache_id uuid NOT NULL REFERENCES tache(id) ON DELETE CASCADE,
                                      auteur_id uuid REFERENCES utilisateur(id) ON DELETE SET NULL,
@@ -68,9 +68,9 @@ CREATE TABLE historique_de_tache (
                                      nouvelle_valeur text,
                                      cree_le timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX idx_hist_tache_cree ON historique_de_tache(tache_id, cree_le DESC);
+CREATE INDEX IF NOT EXISTS idx_hist_tache_cree ON historique_de_tache(tache_id, cree_le DESC);
 
-CREATE TABLE tache_assignee (
+CREATE TABLE IF NOT EXISTS tache_assignee (
                                 tache_id uuid NOT NULL REFERENCES tache(id) ON DELETE CASCADE,
                                 utilisateur_id uuid NOT NULL REFERENCES utilisateur(id) ON DELETE CASCADE,
                                 assigne_le timestamptz NOT NULL DEFAULT now(),
