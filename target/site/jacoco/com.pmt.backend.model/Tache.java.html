@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Tache.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pmt-back-end</a> &gt; <a href="index.source.html" class="el_package">com.pmt.backend.model</a> &gt; <span class="el_source">Tache.java</span></div><h1>Tache.java</h1><pre class="source lang-java linenums">package com.pmt.backend.model;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.persistence.*;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.annotations.UuidGenerator;
+
+import java.time.OffsetDateTime;
+import java.util.UUID;
+
+/**
+ * Tâche d’un projet, avec priorité, statut et dates clés.
+ */
+@Entity
+@Table(
+        name = &quot;tache&quot;,
+        // Index pour accélérer les recherches de tâches par projet et statut
+        indexes = @Index(name = &quot;idx_tache_projet_statut&quot;, columnList = &quot;projet_id,statut&quot;)
+)
+@Schema(
+        name = &quot;Tache&quot;,
+        description = &quot;Tâche appartenant à un projet, avec titre, description, priorité, statut et échéance.&quot;
+)
+<span class="fc" id="L25">public class Tache {</span>
+
+    @Id
+    @UuidGenerator
+    @Column(name = &quot;id&quot;, columnDefinition = &quot;uuid&quot;)
+    @Schema(
+            description = &quot;Identifiant unique de la tâche.&quot;,
+            example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+    )
+    private UUID id;
+
+    @ManyToOne(optional = false)
+    @JoinColumn(
+            name = &quot;projet_id&quot;,
+            nullable = false,
+            foreignKey = @ForeignKey(name = &quot;tache_projet_id_fkey&quot;)
+    )
+    @Schema(
+            description = &quot;Projet auquel appartient la tâche.&quot;
+    )
+    private Projet projet;
+
+    @Column(name = &quot;titre&quot;, length = 140, nullable = false)
+    @Schema(
+            description = &quot;Titre court de la tâche.&quot;,
+            example = &quot;Mettre à jour la page d'accueil&quot;
+    )
+    private String titre;
+
+    @Column(name = &quot;description&quot;)
+    @Schema(
+            description = &quot;Description détaillée optionnelle de la tâche.&quot;,
+            example = &quot;Refactoriser le header et ajouter une section de témoignages.&quot;
+    )
+    private String description;
+
+    @Column(name = &quot;priorite&quot;, length = 10, nullable = false)
+    @Schema(
+            description = &quot;Priorité de la tâche (ex. 'basse', 'normale', 'haute').&quot;,
+            example = &quot;haute&quot;
+    )
+    private String priorite;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = &quot;statut&quot;, nullable = false, length = 32)
+    @Schema(
+            description = &quot;Statut actuel de la tâche.&quot;,
+            example = &quot;en_cours&quot;
+    )
+    private StatutTache statut;
+
+    @Column(name = &quot;echeance_le&quot;)
+    @Schema(
+            description = &quot;Date d’échéance de la tâche au format ISO 8601 (optionnelle).&quot;,
+            example = &quot;2025-02-10T17:00:00Z&quot;
+    )
+    private OffsetDateTime echeanceLe;
+
+    @CreationTimestamp
+    @Column(name = &quot;cree_le&quot;, nullable = false)
+    @Schema(
+            description = &quot;Date/heure de création de la tâche (générée automatiquement).&quot;,
+            example = &quot;2025-01-10T11:23:45Z&quot;
+    )
+    private OffsetDateTime creeLe;
+
+    @UpdateTimestamp
+    @Column(name = &quot;maj_le&quot;, nullable = false)
+    @Schema(
+            description = &quot;Date/heure de dernière mise à jour de la tâche (générée automatiquement).&quot;,
+            example = &quot;2025-01-12T09:05:00Z&quot;
+    )
+    private OffsetDateTime majLe;
+
+<span class="fc" id="L99">    public UUID getId() { return id; }</span>
+<span class="fc" id="L100">    public void setId(UUID id) { this.id = id; }</span>
+<span class="fc" id="L101">    public Projet getProjet() { return projet; }</span>
+<span class="fc" id="L102">    public void setProjet(Projet projet) { this.projet = projet; }</span>
+<span class="fc" id="L103">    public String getTitre() { return titre; }</span>
+<span class="fc" id="L104">    public void setTitre(String titre) { this.titre = titre; }</span>
+<span class="fc" id="L105">    public String getDescription() { return description; }</span>
+<span class="fc" id="L106">    public void setDescription(String description) { this.description = description; }</span>
+<span class="fc" id="L107">    public String getPriorite() { return priorite; }</span>
+<span class="fc" id="L108">    public void setPriorite(String priorite) { this.priorite = priorite; }</span>
+<span class="fc" id="L109">    public StatutTache getStatut() { return statut; }</span>
+<span class="fc" id="L110">    public void setStatut(StatutTache statut) { this.statut = statut; }</span>
+<span class="fc" id="L111">    public OffsetDateTime getEcheanceLe() { return echeanceLe; }</span>
+<span class="fc" id="L112">    public void setEcheanceLe(OffsetDateTime echeanceLe) { this.echeanceLe = echeanceLe; }</span>
+<span class="fc" id="L113">    public OffsetDateTime getCreeLe() { return creeLe; }</span>
+<span class="fc" id="L114">    public void setCreeLe(OffsetDateTime creeLe) { this.creeLe = creeLe; }</span>
+<span class="fc" id="L115">    public OffsetDateTime getMajLe() { return majLe; }</span>
+<span class="fc" id="L116">    public void setMajLe(OffsetDateTime majLe) { this.majLe = majLe; }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

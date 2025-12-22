@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProjetServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pmt-back-end</a> &gt; <a href="index.source.html" class="el_package">com.pmt.backend.service.impl</a> &gt; <span class="el_source">ProjetServiceImpl.java</span></div><h1>ProjetServiceImpl.java</h1><pre class="source lang-java linenums">package com.pmt.backend.service.impl;
+
+import com.pmt.backend.exception.ConflictException;
+import com.pmt.backend.exception.NotFoundException;
+import com.pmt.backend.model.Participation;
+import com.pmt.backend.model.Projet;
+import com.pmt.backend.model.Role;
+import com.pmt.backend.model.Utilisateur;
+import com.pmt.backend.model.id.ParticipationId;
+import com.pmt.backend.repo.ParticipationRepository;
+import com.pmt.backend.repo.ProjetRepository;
+import com.pmt.backend.repo.UtilisateurRepository;
+import com.pmt.backend.service.PermissionService;
+import com.pmt.backend.service.ProjetService;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+public class ProjetServiceImpl implements ProjetService {
+    private final ProjetRepository repo;
+    private final ParticipationRepository participationRepo;
+    private final UtilisateurRepository utilisateurRepo;
+    private final PermissionService perm;
+
+    public ProjetServiceImpl(ProjetRepository repo,
+                             ParticipationRepository participationRepo,
+                             UtilisateurRepository utilisateurRepo,
+<span class="fc" id="L32">                             PermissionService perm) {</span>
+<span class="fc" id="L33">        this.repo = repo;</span>
+<span class="fc" id="L34">        this.participationRepo = participationRepo;</span>
+<span class="fc" id="L35">        this.utilisateurRepo = utilisateurRepo;</span>
+<span class="fc" id="L36">        this.perm = perm;</span>
+<span class="fc" id="L37">    }</span>
+
+    @Override
+    public List&lt;Projet&gt; listAll() {
+<span class="fc" id="L41">        return repo.findAll();</span>
+    }
+
+    @Override
+    public List&lt;Projet&gt; listMine(UUID actorId) {
+<span class="fc" id="L46">        return repo.findAllByParticipant(actorId);</span>
+    }
+
+    @Override
+    public Projet get(UUID id) {
+<span class="fc" id="L51">        return repo.findById(id).orElseThrow(() -&gt; new NotFoundException(&quot;Projet introuvable: &quot; + id));</span>
+    }
+
+    @Override
+    @Transactional
+    public Projet create(UUID actorId, Projet p) {
+<span class="fc" id="L57">        Utilisateur actor = utilisateurRepo.findById(actorId)</span>
+<span class="fc" id="L58">                .orElseThrow(() -&gt; new NotFoundException(&quot;Utilisateur introuvable: &quot; + actorId));</span>
+<span class="fc" id="L59">        p.setAdmin(actor);</span>
+
+        // Empêche l'admin de créer deux projets avec le même nom
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        if (repo.existsByAdminAndNom(actor, p.getNom())) {</span>
+<span class="fc" id="L63">            throw new ConflictException(&quot;Nom de projet déjà utilisé par cet administrateur: &quot; + p.getNom());</span>
+        }
+
+<span class="fc" id="L66">        Projet saved = repo.save(p);</span>
+
+        // Ajoute automatiquement l'admin comme participant administrateur du projet
+<span class="fc" id="L69">        Participation part = new Participation();</span>
+<span class="fc" id="L70">        part.setId(new ParticipationId(actor.getId(), saved.getId()));</span>
+<span class="fc" id="L71">        part.setUtilisateur(actor);</span>
+<span class="fc" id="L72">        part.setProjet(saved);</span>
+<span class="fc" id="L73">        part.setRole(Role.administrateur);</span>
+<span class="fc" id="L74">        part.setRejointLe(OffsetDateTime.now());</span>
+<span class="fc" id="L75">        participationRepo.save(part);</span>
+
+<span class="fc" id="L77">        return saved;</span>
+    }
+
+    @Override
+    @Transactional
+    public Projet update(UUID actorId, UUID id, Projet p) {
+<span class="fc" id="L83">        Projet cur = get(id);</span>
+        // Seul un administrateur du projet peut le modifier
+<span class="fc" id="L85">        perm.requireRole(cur.getId(), actorId, Role.administrateur);</span>
+
+<span class="pc bpc" id="L87" title="1 of 4 branches missed.">        boolean adminChange = p.getAdmin() != null &amp;&amp; !p.getAdmin().getId().equals(cur.getAdmin().getId());</span>
+<span class="pc bpc" id="L88" title="1 of 4 branches missed.">        boolean nameChange = p.getNom() != null &amp;&amp; !p.getNom().equals(cur.getNom());</span>
+<span class="fc bfc" id="L89" title="All 4 branches covered.">        if (adminChange || nameChange) {</span>
+            // Vérifie qu'on ne crée pas un doublon
+<span class="fc bfc" id="L91" title="All 2 branches covered.">            Utilisateur admin = adminChange ? p.getAdmin() : cur.getAdmin();</span>
+<span class="pc bpc" id="L92" title="1 of 2 branches missed.">            String nom = nameChange ? p.getNom() : cur.getNom();</span>
+<span class="fc bfc" id="L93" title="All 2 branches covered.">            if (repo.existsByAdminAndNom(admin, nom)) {</span>
+<span class="fc" id="L94">                throw new ConflictException(&quot;Nom de projet déjà utilisé par cet administrateur: &quot; + nom);</span>
+            }
+        }
+<span class="fc bfc" id="L97" title="All 2 branches covered.">        if (p.getAdmin() != null) cur.setAdmin(p.getAdmin());</span>
+<span class="pc bpc" id="L98" title="1 of 2 branches missed.">        if (p.getNom() != null) cur.setNom(p.getNom());</span>
+<span class="fc" id="L99">        cur.setDescription(p.getDescription());</span>
+<span class="fc" id="L100">        cur.setDebuteLe(p.getDebuteLe());</span>
+<span class="fc" id="L101">        return repo.save(cur);</span>
+    }
+
+    @Override
+    @Transactional
+    public void delete(UUID actorId, UUID id) {
+<span class="fc" id="L107">        Projet cur = get(id);</span>
+        // Suppression réservée à un administrateur du projet
+<span class="fc" id="L109">        perm.requireRole(cur.getId(), actorId, Role.administrateur);</span>
+<span class="fc" id="L110">        repo.delete(cur);</span>
+<span class="fc" id="L111">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AuthServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pmt-back-end</a> &gt; <a href="index.source.html" class="el_package">com.pmt.backend.service.impl</a> &gt; <span class="el_source">AuthServiceImpl.java</span></div><h1>AuthServiceImpl.java</h1><pre class="source lang-java linenums">package com.pmt.backend.service.impl;
+
+import com.pmt.backend.exception.ConflictException;
+import com.pmt.backend.exception.ForbiddenException;
+import com.pmt.backend.exception.NotFoundException;
+import com.pmt.backend.model.Utilisateur;
+import com.pmt.backend.model.dto.LoginRequest;
+import com.pmt.backend.model.dto.AuthResponse;
+import com.pmt.backend.model.dto.RegisterRequest;
+import com.pmt.backend.repo.UtilisateurRepository;
+import com.pmt.backend.service.AuthService;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+
+import java.time.OffsetDateTime;
+
+@Service
+public class AuthServiceImpl implements AuthService {
+
+    private final UtilisateurRepository utilisateurRepository;
+    private final PasswordEncoder passwordEncoder;
+
+<span class="fc" id="L24">    public AuthServiceImpl(UtilisateurRepository utilisateurRepository, PasswordEncoder passwordEncoder) {</span>
+<span class="fc" id="L25">        this.utilisateurRepository = utilisateurRepository;</span>
+<span class="fc" id="L26">        this.passwordEncoder = passwordEncoder;</span>
+<span class="fc" id="L27">    }</span>
+
+    @Override
+    public AuthResponse login(LoginRequest request) {
+        // Récupère l'utilisateur par email ou lance une 404  s'il n'existe pas
+<span class="fc" id="L32">        Utilisateur u = utilisateurRepository.findByEmailIgnoreCase(request.email())</span>
+<span class="fc" id="L33">                .orElseThrow(() -&gt; new NotFoundException(&quot;Utilisateur introuvable: &quot; + request.email()));</span>
+
+<span class="fc" id="L35">        String stored = u.getMotDePasseHash();</span>
+        boolean ok;
+
+        // Si le mot de passe stocké ressemble à du BCrypt ($2...), on utilise matches()
+<span class="fc bfc" id="L39" title="All 4 branches covered.">        if (StringUtils.hasText(stored) &amp;&amp; stored.startsWith(&quot;$2&quot;)) {</span>
+<span class="fc" id="L40">            ok = passwordEncoder.matches(request.motDePasse(), stored);</span>
+        } else {
+            // Sinon, on compare en clair
+<span class="fc bfc" id="L43" title="All 4 branches covered.">            ok = StringUtils.hasText(stored) &amp;&amp; stored.equals(request.motDePasse());</span>
+        }
+
+<span class="fc bfc" id="L46" title="All 2 branches covered.">        if (!ok) {</span>
+            // Mot de passe incorrect - 403
+<span class="fc" id="L48">            throw new ForbiddenException(&quot;Identifiants invalides&quot;);</span>
+        }
+
+        // Retourne les infos de base de l'utilisateur authentifié
+<span class="fc" id="L52">        return new AuthResponse(u.getId(), u.getNomUtilisateur(), u.getEmail());</span>
+    }
+
+    @Override
+    public AuthResponse register(RegisterRequest request) {
+        // Vérifie l'unicité de l'email
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (utilisateurRepository.existsByEmailIgnoreCase(request.email())) {</span>
+<span class="fc" id="L59">            throw new ConflictException(&quot;Email déjà utilisé&quot;);</span>
+        }
+        // Vérifie l'unicité du nom d'utilisateur
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        if (utilisateurRepository.existsByNomUtilisateurIgnoreCase(request.nomUtilisateur())) {</span>
+<span class="fc" id="L63">            throw new ConflictException(&quot;Nom d’utilisateur déjà utilisé&quot;);</span>
+        }
+
+        // Création d'un nouvel utilisateur
+<span class="fc" id="L67">        Utilisateur u = new Utilisateur();</span>
+<span class="fc" id="L68">        u.setNomUtilisateur(request.nomUtilisateur());</span>
+<span class="fc" id="L69">        u.setEmail(request.email());</span>
+        // Hash du mot de passe avant sauvegarde
+<span class="fc" id="L71">        u.setMotDePasseHash(passwordEncoder.encode(request.motDePasse()));</span>
+        // Timestamps initialisés pour création et dernière modification
+<span class="fc" id="L73">        u.setCreeLe(OffsetDateTime.now());</span>
+<span class="fc" id="L74">        u.setMajLe(OffsetDateTime.now());</span>
+
+<span class="fc" id="L76">        Utilisateur saved = utilisateurRepository.save(u);</span>
+
+        // Réponse d’authentification après inscription
+<span class="fc" id="L79">        return new AuthResponse(saved.getId(), saved.getNomUtilisateur(), saved.getEmail());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

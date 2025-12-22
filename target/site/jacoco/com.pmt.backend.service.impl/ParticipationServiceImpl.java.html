@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ParticipationServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pmt-back-end</a> &gt; <a href="index.source.html" class="el_package">com.pmt.backend.service.impl</a> &gt; <span class="el_source">ParticipationServiceImpl.java</span></div><h1>ParticipationServiceImpl.java</h1><pre class="source lang-java linenums">package com.pmt.backend.service.impl;
+
+import com.pmt.backend.exception.ConflictException;
+import com.pmt.backend.exception.ForbiddenException;
+import com.pmt.backend.exception.NotFoundException;
+import com.pmt.backend.model.Participation;
+import com.pmt.backend.model.Projet;
+import com.pmt.backend.model.Role;
+import com.pmt.backend.model.Utilisateur;
+import com.pmt.backend.model.id.ParticipationId;
+import com.pmt.backend.repo.ParticipationRepository;
+import com.pmt.backend.repo.ProjetRepository;
+import com.pmt.backend.repo.UtilisateurRepository;
+import com.pmt.backend.service.ParticipationService;
+import com.pmt.backend.service.PermissionService;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+public class ParticipationServiceImpl implements ParticipationService {
+
+    private final ParticipationRepository repo;
+    private final ProjetRepository projetRepo;
+    private final UtilisateurRepository utilisateurRepo;
+    private final PermissionService perm;
+
+    public ParticipationServiceImpl(ParticipationRepository repo,
+                                    ProjetRepository projetRepo,
+                                    UtilisateurRepository utilisateurRepo,
+<span class="fc" id="L34">                                    PermissionService perm) {</span>
+<span class="fc" id="L35">        this.repo = repo;</span>
+<span class="fc" id="L36">        this.projetRepo = projetRepo;</span>
+<span class="fc" id="L37">        this.utilisateurRepo = utilisateurRepo;</span>
+<span class="fc" id="L38">        this.perm = perm;</span>
+<span class="fc" id="L39">    }</span>
+
+    @Override
+    public List&lt;Participation&gt; listByProjet(UUID actorId, UUID projetId) {
+        // Seuls les participants au projet peuvent voir ses membres
+<span class="fc" id="L44">        perm.requireParticipant(projetId, actorId);</span>
+<span class="fc" id="L45">        return repo.findByProjet_Id(projetId);</span>
+    }
+
+    @Override
+    public List&lt;Participation&gt; listByUtilisateur(UUID actorId, UUID utilisateurId) {
+        // Un utilisateur ne peut voir que ses propres participations
+<span class="fc bfc" id="L51" title="All 2 branches covered.">        if (!actorId.equals(utilisateurId)) {</span>
+<span class="fc" id="L52">            throw new ForbiddenException(&quot;Accès refusé&quot;);</span>
+        }
+<span class="fc" id="L54">        utilisateurRepo.findById(utilisateurId)</span>
+<span class="fc" id="L55">                .orElseThrow(() -&gt; new NotFoundException(&quot;Utilisateur introuvable: &quot; + utilisateurId));</span>
+<span class="fc" id="L56">        return repo.findByUtilisateur_Id(utilisateurId);</span>
+    }
+
+    @Override
+    @Transactional
+    public Participation add(UUID actorId, UUID projetId, UUID utilisateurId, String roleValue) {
+        // Seul un administrateur du projet peut ajouter des participants
+<span class="fc" id="L63">        perm.requireRole(projetId, actorId, Role.administrateur);</span>
+
+<span class="fc" id="L65">        Projet p = projetRepo.findById(projetId)</span>
+<span class="fc" id="L66">                .orElseThrow(() -&gt; new NotFoundException(&quot;Projet introuvable: &quot; + projetId));</span>
+<span class="fc" id="L67">        Utilisateur u = utilisateurRepo.findById(utilisateurId)</span>
+<span class="fc" id="L68">                .orElseThrow(() -&gt; new NotFoundException(&quot;Utilisateur introuvable: &quot; + utilisateurId));</span>
+
+<span class="fc bfc" id="L70" title="All 2 branches covered.">        if (repo.existsByUtilisateurAndProjet(u, p)) {</span>
+<span class="fc" id="L71">            throw new ConflictException(&quot;Participation déjà existante&quot;);</span>
+        }
+
+<span class="fc" id="L74">        Role role = toRole(roleValue);</span>
+<span class="fc" id="L75">        Participation part = new Participation();</span>
+<span class="fc" id="L76">        part.setId(new ParticipationId(utilisateurId, projetId));</span>
+<span class="fc" id="L77">        part.setUtilisateur(u);</span>
+<span class="fc" id="L78">        part.setProjet(p);</span>
+<span class="fc" id="L79">        part.setRole(role);</span>
+<span class="fc" id="L80">        part.setRejointLe(OffsetDateTime.now());</span>
+<span class="fc" id="L81">        return repo.save(part);</span>
+    }
+
+    @Override
+    @Transactional
+    public Participation changeRole(UUID actorId, UUID projetId, UUID utilisateurId, String roleValue) {
+        // Seul un administrateur du projet peut changer les rôles
+<span class="fc" id="L88">        perm.requireRole(projetId, actorId, Role.administrateur);</span>
+
+<span class="fc" id="L90">        ParticipationId id = new ParticipationId(utilisateurId, projetId);</span>
+<span class="fc" id="L91">        Participation cur = repo.findById(id)</span>
+<span class="fc" id="L92">                .orElseThrow(() -&gt; new NotFoundException(&quot;Participation introuvable&quot;));</span>
+
+<span class="fc" id="L94">        Role newRole = toRole(roleValue);</span>
+
+        // Empêche de retirer le dernier administrateur du projet
+<span class="pc bpc" id="L97" title="1 of 4 branches missed.">        if (cur.getRole() == Role.administrateur &amp;&amp; newRole != Role.administrateur) {</span>
+<span class="fc" id="L98">            long admins = repo.findByProjet_Id(projetId).stream()</span>
+<span class="pc bpc" id="L99" title="1 of 2 branches missed.">                    .filter(p -&gt; p.getRole() == Role.administrateur)</span>
+<span class="fc" id="L100">                    .count();</span>
+<span class="pc bpc" id="L101" title="1 of 2 branches missed.">            if (admins &lt;= 1) {</span>
+<span class="fc" id="L102">                throw new IllegalStateException(&quot;Impossible de rétrograder le dernier administrateur du projet&quot;);</span>
+            }
+        }
+
+<span class="fc" id="L106">        cur.setRole(newRole);</span>
+<span class="fc" id="L107">        return repo.save(cur);</span>
+    }
+
+    @Override
+    @Transactional
+    public void remove(UUID actorId, UUID projetId, UUID utilisateurId) {
+        // Seul un administrateur du projet peut retirer un participant
+<span class="fc" id="L114">        perm.requireRole(projetId, actorId, Role.administrateur);</span>
+
+<span class="fc" id="L116">        ParticipationId id = new ParticipationId(utilisateurId, projetId);</span>
+<span class="fc" id="L117">        Participation cur = repo.findById(id)</span>
+<span class="fc" id="L118">                .orElseThrow(() -&gt; new NotFoundException(&quot;Participation introuvable&quot;));</span>
+
+        // Empêche de supprimer le dernier administrateur du projet
+<span class="fc bfc" id="L121" title="All 2 branches covered.">        if (cur.getRole() == Role.administrateur) {</span>
+<span class="fc" id="L122">            long admins = repo.findByProjet_Id(projetId).stream()</span>
+<span class="pc bpc" id="L123" title="1 of 2 branches missed.">                    .filter(p -&gt; p.getRole() == Role.administrateur)</span>
+<span class="fc" id="L124">                    .count();</span>
+<span class="pc bpc" id="L125" title="1 of 2 branches missed.">            if (admins &lt;= 1) {</span>
+<span class="fc" id="L126">                throw new IllegalStateException(&quot;Impossible de supprimer le dernier administrateur du projet&quot;);</span>
+            }
+        }
+
+<span class="fc" id="L130">        repo.delete(cur);</span>
+<span class="fc" id="L131">    }</span>
+
+    // Conversion d’une chaîne de caractères en énumération Role
+    private Role toRole(String roleValue) {
+<span class="fc bfc" id="L135" title="All 4 branches covered.">        return switch (roleValue) {</span>
+<span class="fc" id="L136">            case &quot;administrateur&quot; -&gt; Role.administrateur;</span>
+<span class="fc" id="L137">            case &quot;membre&quot; -&gt; Role.membre;</span>
+<span class="fc" id="L138">            case &quot;observateur&quot; -&gt; Role.observateur;</span>
+<span class="fc" id="L139">            default -&gt; throw new IllegalArgumentException(&quot;Rôle invalide: &quot; + roleValue);</span>
+        };
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

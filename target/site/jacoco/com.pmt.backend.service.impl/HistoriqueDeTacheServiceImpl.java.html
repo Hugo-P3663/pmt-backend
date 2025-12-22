@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HistoriqueDeTacheServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pmt-back-end</a> &gt; <a href="index.source.html" class="el_package">com.pmt.backend.service.impl</a> &gt; <span class="el_source">HistoriqueDeTacheServiceImpl.java</span></div><h1>HistoriqueDeTacheServiceImpl.java</h1><pre class="source lang-java linenums">package com.pmt.backend.service.impl;
+
+import com.pmt.backend.exception.NotFoundException;
+import com.pmt.backend.model.HistoriqueDeTache;
+import com.pmt.backend.model.Tache;
+import com.pmt.backend.repo.HistoriqueDeTacheRepository;
+import com.pmt.backend.repo.TacheRepository;
+import com.pmt.backend.service.HistoriqueDeTacheService;
+import com.pmt.backend.service.PermissionService;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.UUID;
+
+@Service
+public class HistoriqueDeTacheServiceImpl implements HistoriqueDeTacheService {
+
+    private final HistoriqueDeTacheRepository repo;
+    private final TacheRepository tacheRepo;
+    private final PermissionService perm;
+
+    public HistoriqueDeTacheServiceImpl(HistoriqueDeTacheRepository repo,
+                                        TacheRepository tacheRepo,
+<span class="fc" id="L24">                                        PermissionService perm) {</span>
+<span class="fc" id="L25">        this.repo = repo;</span>
+<span class="fc" id="L26">        this.tacheRepo = tacheRepo;</span>
+<span class="fc" id="L27">        this.perm = perm;</span>
+<span class="fc" id="L28">    }</span>
+
+    @Override
+    public List&lt;HistoriqueDeTache&gt; listByTache(UUID actorId, UUID tacheId) {
+        // Récupère la tâche ou lance une 404 si elle n’existe pas
+<span class="fc" id="L33">        Tache t = tacheRepo.findById(tacheId)</span>
+<span class="fc" id="L34">                .orElseThrow(() -&gt; new NotFoundException(&quot;Tâche introuvable: &quot; + tacheId));</span>
+
+        // Vérifie que l’acteur est bien participant au projet de la tâche
+<span class="fc" id="L37">        perm.requireParticipant(t.getProjet().getId(), actorId);</span>
+
+        // Retourne l’historique trié du plus récent au plus ancien
+<span class="fc" id="L40">        return repo.findByTacheOrderByCreeLeDesc(t);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

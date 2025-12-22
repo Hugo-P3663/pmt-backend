@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>NotificationServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pmt-back-end</a> &gt; <a href="index.source.html" class="el_package">com.pmt.backend.service.impl</a> &gt; <span class="el_source">NotificationServiceImpl.java</span></div><h1>NotificationServiceImpl.java</h1><pre class="source lang-java linenums">package com.pmt.backend.service.impl;
+
+import com.pmt.backend.service.NotificationService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.lang.Nullable;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+
+@Service
+public class NotificationServiceImpl implements NotificationService {
+
+    // Logger pour tracer l'envoi des emails
+<span class="fc" id="L18">    private static final Logger log = LoggerFactory.getLogger(NotificationServiceImpl.class);</span>
+
+    // Sender SMTP optionnel
+    @Nullable
+    private final JavaMailSender mailSender;
+
+    // Adresse &quot;from&quot; applicative
+    @Value(&quot;${app.mail.from:}&quot;)
+    private String appFrom;
+
+    // Utilisateur SMTP par défaut
+    @Value(&quot;${spring.mail.username:}&quot;)
+    private String smtpUser;
+
+    // URL de base du front utilisée dans les liens envoyés par email
+    @Value(&quot;${app.front.base-url:https://app.example.com}&quot;)
+    private String frontBaseUrl;
+
+    // Flag de désactivation globale de l'envoi d'emails (mode debug / local)
+    @Value(&quot;${app.mail.disabled:false}&quot;)
+    private boolean mailDisabled;
+
+<span class="fc" id="L40">    public NotificationServiceImpl(@Nullable JavaMailSender mailSender) {</span>
+<span class="fc" id="L41">        this.mailSender = mailSender;</span>
+<span class="fc" id="L42">    }</span>
+
+    // Détermine l'adresse d'expéditeur
+    private String effectiveFrom() {
+<span class="fc bfc" id="L46" title="All 2 branches covered.">        if (StringUtils.hasText(appFrom)) return appFrom;</span>
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        if (StringUtils.hasText(smtpUser)) return smtpUser;</span>
+<span class="fc" id="L48">        return &quot;no-reply@pmt.local&quot;;</span>
+    }
+
+    @Override
+    @Async
+    public void sendEmailFrom(@Nullable String actorEmail, String to, String subject, String text) {
+<span class="fc bfc" id="L54" title="All 2 branches covered.">        if (!StringUtils.hasText(to)) {</span>
+<span class="fc" id="L55">            log.warn(&quot;[mail] destinataire manquant, sujet='{}'&quot;, subject);</span>
+<span class="fc" id="L56">            return;</span>
+        }
+<span class="fc" id="L58">        final String from = effectiveFrom();</span>
+
+        // Si les mails sont désactivés ou aucun sender n'est configuré, on log juste le contenu
+<span class="fc bfc" id="L61" title="All 4 branches covered.">        if (mailDisabled || mailSender == null) {</span>
+<span class="fc" id="L62">            log.info(&quot;[no-mail] to='{}' subject='{}' text='{}' (from='{}')&quot;, to, subject, text, from);</span>
+<span class="fc" id="L63">            return;</span>
+        }
+        try {
+<span class="fc" id="L66">            SimpleMailMessage msg = new SimpleMailMessage();</span>
+<span class="fc" id="L67">            msg.setTo(to);</span>
+<span class="fc" id="L68">            msg.setSubject(subject);</span>
+<span class="fc" id="L69">            msg.setText(text);</span>
+<span class="fc" id="L70">            msg.setFrom(from);</span>
+            // Permet au destinataire de répondre directement à la personne à l'origine de l'action
+<span class="fc bfc" id="L72" title="All 2 branches covered.">            if (StringUtils.hasText(actorEmail)) msg.setReplyTo(actorEmail);</span>
+<span class="fc" id="L73">            mailSender.send(msg);</span>
+<span class="fc" id="L74">            log.info(&quot;[mail] sent to='{}' subject='{}' from='{}'&quot;, to, subject, from);</span>
+<span class="fc" id="L75">        } catch (Exception e) {</span>
+<span class="fc" id="L76">            log.error(&quot;[mail] Echec envoi to='{}' subject='{}' from='{}' err='{}'&quot;, to, subject, from, e.getMessage());</span>
+<span class="fc" id="L77">        }</span>
+<span class="fc" id="L78">    }</span>
+
+    @Override
+    @Async
+    public void sendTaskAssigned(@Nullable String actorEmail,
+                                 String assigneeEmail,
+                                 @Nullable String assigneeUsername,
+                                 String projetNom,
+                                 String tacheId,
+                                 String tacheTitre,
+                                 @Nullable String statut,
+                                 @Nullable String echeanceIso8601) {
+        // Objet d'email
+<span class="fc" id="L91">        String subject = &quot;Nouvelle tâche assignée : #&quot; + tacheId + &quot; — &quot; + tacheTitre;</span>
+
+        // Corps de l’email
+<span class="fc" id="L94">        StringBuilder body = new StringBuilder();</span>
+<span class="fc" id="L95">        body.append(&quot;Bonjour&quot;);</span>
+<span class="fc" id="L96">        body.append(&quot;,\n\n&quot;);</span>
+<span class="fc" id="L97">        body.append(&quot;La tâche suivante a été assignée à &quot;);</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">        if (StringUtils.hasText(assigneeUsername)) {</span>
+<span class="fc" id="L99">            body.append(assigneeUsername);</span>
+        } else {
+<span class="fc" id="L101">            body.append(&quot;vous&quot;);</span>
+        }
+<span class="fc" id="L103">        body.append(&quot; :\n\n&quot;);</span>
+<span class="fc" id="L104">        body.append(&quot;Tâche : #&quot;).append(tacheId).append(&quot; — &quot;).append(tacheTitre).append(&quot;\n&quot;);</span>
+<span class="pc bpc" id="L105" title="1 of 2 branches missed.">        if (StringUtils.hasText(projetNom)) body.append(&quot;Projet : &quot;).append(projetNom).append(&quot;\n&quot;);</span>
+<span class="pc bpc" id="L106" title="1 of 2 branches missed.">        if (StringUtils.hasText(statut)) body.append(&quot;Statut : &quot;).append(statut).append(&quot;\n&quot;);</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">        if (StringUtils.hasText(echeanceIso8601)) body.append(&quot;Échéance : &quot;).append(echeanceIso8601).append(&quot;\n&quot;);</span>
+<span class="fc" id="L108">        body.append(&quot;\nMessage automatique.&quot;);</span>
+
+<span class="fc" id="L110">        sendEmailFrom(actorEmail, assigneeEmail, subject, body.toString());</span>
+<span class="fc" id="L111">    }</span>
+
+    @Override
+    @Async
+    public void sendProjectInvitation(String toEmail, String projetNom, @Nullable String inviterName) {
+        // Objet d'email pour une invitation à un projet
+<span class="pc bpc" id="L117" title="1 of 2 branches missed.">        String subject = &quot;Invitation au projet &quot; + (StringUtils.hasText(projetNom) ? projetNom : &quot;&quot;);</span>
+        // Corps d’email
+<span class="fc" id="L119">        String body = &quot;&quot;&quot;</span>
+                Bonjour,
+
+                Vous avez été invité(e) à rejoindre le projet &quot;%s&quot; sur PMT.
+                Pour rejoindre le projet, ouvrez l’application et acceptez l’invitation dans “Mes invitations”.
+                - Si vous avez déjà un compte, connectez‑vous avec votre e‑mail.
+                - Sinon, créez un compte avec cette adresse e‑mail, puis acceptez l’invitation.
+
+                Ouvrir l’application : %s
+
+                Message automatique.
+<span class="pc bpc" id="L130" title="1 of 2 branches missed.">                &quot;&quot;&quot;.formatted(StringUtils.hasText(projetNom) ? projetNom : &quot;(sans nom)&quot;, frontBaseUrl);</span>
+
+<span class="fc" id="L132">        sendEmailFrom(null, toEmail, subject, body);</span>
+<span class="fc" id="L133">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

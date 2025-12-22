@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AuthController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pmt-back-end</a> &gt; <a href="index.source.html" class="el_package">com.pmt.backend.api</a> &gt; <span class="el_source">AuthController.java</span></div><h1>AuthController.java</h1><pre class="source lang-java linenums">package com.pmt.backend.api;
+
+import com.pmt.backend.model.dto.AuthResponse;
+import com.pmt.backend.model.dto.LoginRequest;
+import com.pmt.backend.model.dto.RegisterRequest;
+import com.pmt.backend.service.AuthService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping(&quot;/api/auth&quot;)
+@Tag(
+        name = &quot;Authentification&quot;,
+        description = &quot;Endpoints d'authentification : connexion et inscription des utilisateurs.&quot;
+)
+public class AuthController {
+
+    private final AuthService service;
+
+<span class="fc" id="L26">    public AuthController(AuthService service) {</span>
+<span class="fc" id="L27">        this.service = service;</span>
+<span class="fc" id="L28">    }</span>
+
+    @Operation(
+            summary = &quot;Connexion d'un utilisateur&quot;,
+            description = &quot;Authentifie un utilisateur à partir de son e-mail et de son mot de passe, &quot;
+                    + &quot;et renvoie les informations de base du compte.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;200&quot;,
+            description = &quot;Authentification réussie.&quot;,
+            content = @Content(schema = @Schema(implementation = AuthResponse.class))
+    )
+    @ApiResponse(
+            responseCode = &quot;403&quot;,
+            description = &quot;Identifiants invalides.&quot;
+    )
+    @PostMapping(&quot;/login&quot;)
+    public ResponseEntity&lt;AuthResponse&gt; login(@Valid @RequestBody LoginRequest request) {
+<span class="fc" id="L46">        return ResponseEntity.ok(service.login(request));</span>
+    }
+
+    @Operation(
+            summary = &quot;Inscription d'un nouvel utilisateur&quot;,
+            description = &quot;Crée un nouveau compte utilisateur avec un nom, un e-mail et un mot de passe, &quot;
+                    + &quot;puis renvoie les informations d'authentification.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;200&quot;,
+            description = &quot;Inscription réussie.&quot;,
+            content = @Content(schema = @Schema(implementation = AuthResponse.class))
+    )
+    @ApiResponse(
+            responseCode = &quot;409&quot;,
+            description = &quot;L'e-mail ou le nom d'utilisateur est déjà utilisé.&quot;
+    )
+    @PostMapping(&quot;/register&quot;)
+    public ResponseEntity&lt;AuthResponse&gt; register(@Valid @RequestBody RegisterRequest request) {
+<span class="fc" id="L65">        return ResponseEntity.ok(service.register(request));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

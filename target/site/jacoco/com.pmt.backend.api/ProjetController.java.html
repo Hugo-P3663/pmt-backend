@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProjetController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pmt-back-end</a> &gt; <a href="index.source.html" class="el_package">com.pmt.backend.api</a> &gt; <span class="el_source">ProjetController.java</span></div><h1>ProjetController.java</h1><pre class="source lang-java linenums">package com.pmt.backend.api;
+
+import com.pmt.backend.model.Projet;
+import com.pmt.backend.service.ProjetService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping(&quot;/api/projets&quot;)
+@Tag(
+        name = &quot;Projets&quot;,
+        description = &quot;Endpoints pour gérer les projets.&quot;
+)
+public class ProjetController {
+
+    private final ProjetService service;
+
+<span class="fc" id="L29">    public ProjetController(ProjetService service) {</span>
+<span class="fc" id="L30">        this.service = service;</span>
+<span class="fc" id="L31">    }</span>
+
+    @Operation(
+            summary = &quot;Lister tous les projets&quot;,
+            description = &quot;Retourne la liste de tous les projets disponibles (sans filtrage par utilisateur).&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;200&quot;,
+            description = &quot;Liste des projets récupérée.&quot;,
+            content = @Content(schema = @Schema(implementation = Projet.class))
+    )
+    @GetMapping
+    public List&lt;Projet&gt; listAll() {
+<span class="fc" id="L44">        return service.listAll();</span>
+    }
+
+    @Operation(
+            summary = &quot;Lister mes projets&quot;,
+            description = &quot;Retourne les projets auxquels l'utilisateur identifié par X-User-Id participe.&quot;,
+            parameters = @Parameter(
+                    name = &quot;X-User-Id&quot;,
+                    description = &quot;Identifiant de l'utilisateur appelant.&quot;,
+                    required = true,
+                    example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+            )
+    )
+    @ApiResponse(
+            responseCode = &quot;200&quot;,
+            description = &quot;Liste des projets de l'utilisateur.&quot;,
+            content = @Content(schema = @Schema(implementation = Projet.class))
+    )
+    @GetMapping(&quot;/mes&quot;)
+    public List&lt;Projet&gt; listMine(@RequestHeader(&quot;X-User-Id&quot;) UUID actorId) {
+<span class="fc" id="L64">        return service.listMine(actorId);</span>
+    }
+
+    @Operation(
+            summary = &quot;Récupérer un projet&quot;,
+            description = &quot;Retourne les détails d'un projet à partir de son identifiant.&quot;,
+            parameters = @Parameter(
+                    name = &quot;id&quot;,
+                    description = &quot;Identifiant du projet.&quot;,
+                    required = true,
+                    example = &quot;1b2f3a45-6789-4abc-def0-1234567890ab&quot;
+            )
+    )
+    @ApiResponse(
+            responseCode = &quot;200&quot;,
+            description = &quot;Projet trouvé.&quot;,
+            content = @Content(schema = @Schema(implementation = Projet.class))
+    )
+    @ApiResponse(
+            responseCode = &quot;404&quot;,
+            description = &quot;Projet introuvable.&quot;
+    )
+    @GetMapping(&quot;/{id}&quot;)
+    public Projet get(@PathVariable UUID id) {
+<span class="fc" id="L88">        return service.get(id);</span>
+    }
+
+    @Operation(
+            summary = &quot;Créer un projet&quot;,
+            description = &quot;Crée un nouveau projet et définit l'utilisateur (X-User-Id) comme administrateur.&quot;,
+            parameters = @Parameter(
+                    name = &quot;X-User-Id&quot;,
+                    description = &quot;Identifiant de l'utilisateur qui crée le projet (futur administrateur).&quot;,
+                    required = true,
+                    example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+            )
+    )
+    @ApiResponse(
+            responseCode = &quot;201&quot;,
+            description = &quot;Projet créé avec succès.&quot;,
+            content = @Content(schema = @Schema(implementation = Projet.class))
+    )
+    @ApiResponse(
+            responseCode = &quot;409&quot;,
+            description = &quot;Un projet du même nom existe déjà pour cet administrateur.&quot;
+    )
+    @PostMapping
+    public ResponseEntity&lt;Projet&gt; create(@RequestHeader(&quot;X-User-Id&quot;) UUID actorId,
+                                         @Valid @RequestBody Projet p) {
+<span class="fc" id="L113">        Projet created = service.create(actorId, p);</span>
+<span class="fc" id="L114">        return ResponseEntity.status(HttpStatus.CREATED).body(created);</span>
+    }
+
+    @Operation(
+            summary = &quot;Mettre à jour un projet&quot;,
+            description = &quot;Met à jour le nom, la description, les dates ou l'administrateur d'un projet. &quot;
+                    + &quot;Réservé aux administrateurs du projet.&quot;,
+            parameters = {
+                    @Parameter(
+                            name = &quot;X-User-Id&quot;,
+                            description = &quot;Identifiant de l'utilisateur effectuant la mise à jour.&quot;,
+                            required = true,
+                            example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;id&quot;,
+                            description = &quot;Identifiant du projet à mettre à jour.&quot;,
+                            required = true,
+                            example = &quot;1b2f3a45-6789-4abc-def0-1234567890ab&quot;
+                    )
+            }
+    )
+    @ApiResponse(
+            responseCode = &quot;200&quot;,
+            description = &quot;Projet mis à jour avec succès.&quot;,
+            content = @Content(schema = @Schema(implementation = Projet.class))
+    )
+    @ApiResponse(
+            responseCode = &quot;403&quot;,
+            description = &quot;Accès refusé : l'utilisateur n'est pas administrateur du projet.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;404&quot;,
+            description = &quot;Projet introuvable.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;409&quot;,
+            description = &quot;Un projet du même nom existe déjà pour le nouvel administrateur.&quot;
+    )
+    @PutMapping(&quot;/{id}&quot;)
+    public Projet update(@RequestHeader(&quot;X-User-Id&quot;) UUID actorId,
+                         @PathVariable UUID id,
+                         @Valid @RequestBody Projet p) {
+<span class="fc" id="L157">        return service.update(actorId, id, p);</span>
+    }
+
+    @Operation(
+            summary = &quot;Supprimer un projet&quot;,
+            description = &quot;Supprime définitivement un projet. Réservé aux administrateurs du projet.&quot;,
+            parameters = {
+                    @Parameter(
+                            name = &quot;X-User-Id&quot;,
+                            description = &quot;Identifiant de l'utilisateur qui supprime le projet.&quot;,
+                            required = true,
+                            example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;id&quot;,
+                            description = &quot;Identifiant du projet à supprimer.&quot;,
+                            required = true,
+                            example = &quot;1b2f3a45-6789-4abc-def0-1234567890ab&quot;
+                    )
+            }
+    )
+    @ApiResponse(
+            responseCode = &quot;204&quot;,
+            description = &quot;Projet supprimé avec succès.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;403&quot;,
+            description = &quot;Accès refusé : l'utilisateur n'est pas administrateur du projet.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;404&quot;,
+            description = &quot;Projet introuvable.&quot;
+    )
+    @DeleteMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;Void&gt; delete(@RequestHeader(&quot;X-User-Id&quot;) UUID actorId,
+                                       @PathVariable UUID id) {
+<span class="fc" id="L193">        service.delete(actorId, id);</span>
+<span class="fc" id="L194">        return ResponseEntity.noContent().build();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

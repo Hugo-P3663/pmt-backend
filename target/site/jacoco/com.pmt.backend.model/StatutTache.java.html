@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StatutTache.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pmt-back-end</a> &gt; <a href="index.source.html" class="el_package">com.pmt.backend.model</a> &gt; <span class="el_source">StatutTache.java</span></div><h1>StatutTache.java</h1><pre class="source lang-java linenums">package com.pmt.backend.model;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+
+/**
+ * Statut d'une tâche dans le flux de travail.
+ */
+<span class="fc" id="L8">@Schema(</span>
+        name = &quot;StatutTache&quot;,
+        description = &quot;Statut d'avancement d'une tâche dans le projet.&quot;
+)
+public enum StatutTache {
+
+<span class="fc" id="L14">    @Schema(description = &quot;La tâche est planifiée mais pas encore commencée.&quot;)</span>
+    a_faire,
+
+<span class="fc" id="L17">    @Schema(description = &quot;La tâche est actuellement en cours de réalisation.&quot;)</span>
+    en_cours,
+
+<span class="fc" id="L20">    @Schema(description = &quot;La tâche est terminée.&quot;)</span>
+    termine
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

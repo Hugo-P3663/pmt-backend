@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>InvitationServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pmt-back-end</a> &gt; <a href="index.source.html" class="el_package">com.pmt.backend.service.impl</a> &gt; <span class="el_source">InvitationServiceImpl.java</span></div><h1>InvitationServiceImpl.java</h1><pre class="source lang-java linenums">package com.pmt.backend.service.impl;
+
+import com.pmt.backend.event.InvitationCreatedEvent;
+import com.pmt.backend.exception.BadRequestException;
+import com.pmt.backend.exception.NotFoundException;
+import com.pmt.backend.model.Invitation;
+import com.pmt.backend.model.Participation;
+import com.pmt.backend.model.Projet;
+import com.pmt.backend.model.Role;
+import com.pmt.backend.model.Utilisateur;
+import com.pmt.backend.model.id.ParticipationId;
+import com.pmt.backend.repo.InvitationRepository;
+import com.pmt.backend.repo.ParticipationRepository;
+import com.pmt.backend.repo.ProjetRepository;
+import com.pmt.backend.repo.UtilisateurRepository;
+import com.pmt.backend.service.InvitationService;
+import com.pmt.backend.service.PermissionService;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+
+import java.time.OffsetDateTime;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+
+@Service
+public class InvitationServiceImpl implements InvitationService {
+
+    // Statuts considérés comme &quot;actifs&quot;
+<span class="fc" id="L33">    private static final List&lt;String&gt; ACTIVE_STATUSES = Arrays.asList(&quot;envoyee&quot;, &quot;en_attente&quot;);</span>
+    // Statuts finaux : l'invitation est terminée et ne doit plus être réutilisée
+<span class="fc" id="L35">    private static final List&lt;String&gt; TERMINAL_STATUSES = Arrays.asList(&quot;acceptee&quot;, &quot;refusee&quot;, &quot;expiree&quot;, &quot;echouee&quot;);</span>
+
+    private final InvitationRepository repo;
+    private final UtilisateurRepository userRepo;
+    private final ProjetRepository projetRepo;
+    private final ParticipationRepository participationRepo;
+    private final ApplicationEventPublisher publisher;
+    private final PermissionService perm;
+
+    public InvitationServiceImpl(InvitationRepository repo,
+                                 UtilisateurRepository userRepo,
+                                 ProjetRepository projetRepo,
+                                 ParticipationRepository participationRepo,
+                                 ApplicationEventPublisher publisher,
+<span class="fc" id="L49">                                 PermissionService perm) {</span>
+<span class="fc" id="L50">        this.repo = repo;</span>
+<span class="fc" id="L51">        this.userRepo = userRepo;</span>
+<span class="fc" id="L52">        this.projetRepo = projetRepo;</span>
+<span class="fc" id="L53">        this.participationRepo = participationRepo;</span>
+<span class="fc" id="L54">        this.publisher = publisher;</span>
+<span class="fc" id="L55">        this.perm = perm;</span>
+<span class="fc" id="L56">    }</span>
+
+    @Override
+    public List&lt;Invitation&gt; listByProjet(UUID actorId, UUID projetId) {
+        // Vérifie que l'utilisateur est bien participant du projet
+<span class="fc" id="L61">        perm.requireParticipant(projetId, actorId);</span>
+
+        // Charge le projet ou renvoie 404 s'il n'existe pas
+<span class="fc" id="L64">        Projet p = projetRepo.findById(projetId)</span>
+<span class="fc" id="L65">                .orElseThrow(() -&gt; new NotFoundException(&quot;Projet introuvable: &quot; + projetId));</span>
+
+        // Liste toutes les invitations liées à ce projet
+<span class="fc" id="L68">        return repo.findByProjet(p);</span>
+    }
+
+    @Override
+    @Transactional
+    public Invitation send(UUID actorId, UUID projetId, String emailRaw) {
+        // Seul un administrateur du projet peut envoyer des invitations
+<span class="fc" id="L75">        perm.requireRole(projetId, actorId, Role.administrateur);</span>
+
+<span class="fc" id="L77">        Projet p = projetRepo.findById(projetId)</span>
+<span class="fc" id="L78">                .orElseThrow(() -&gt; new NotFoundException(&quot;Projet introuvable: &quot; + projetId));</span>
+
+<span class="fc" id="L80">        String email = normalizeEmail(emailRaw);</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        if (!StringUtils.hasText(email)) {</span>
+<span class="fc" id="L82">            throw new BadRequestException(&quot;Email invalide&quot;);</span>
+        }
+
+        // Empêche d'avoir deux invitations actives pour le même email sur ce projet
+<span class="fc" id="L86">        repo.findFirstByProjetAndEmailAndStatutIn(p, email, ACTIVE_STATUSES).ifPresent(inv -&gt; {</span>
+<span class="fc" id="L87">            throw new BadRequestException(&quot;Une invitation est déjà en cours pour cet email.&quot;);</span>
+        });
+
+        // Création d'une nouvelle invitation
+<span class="fc" id="L91">        Invitation i = new Invitation();</span>
+<span class="fc" id="L92">        i.setProjet(p);</span>
+<span class="fc" id="L93">        i.setEmail(email);</span>
+<span class="fc" id="L94">        i.setStatut(&quot;envoyee&quot;);</span>
+<span class="fc" id="L95">        i.setEnvoyeLe(OffsetDateTime.now());</span>
+
+<span class="fc" id="L97">        Invitation saved = repo.save(i);</span>
+
+        // Publication d'un événement pour déclencher l’envoi de la notification
+<span class="fc" id="L100">        String inviterName = null;</span>
+<span class="fc" id="L101">        publisher.publishEvent(new InvitationCreatedEvent(p.getId(), p.getNom(), email, inviterName));</span>
+
+<span class="fc" id="L103">        return saved;</span>
+    }
+
+    @Override
+    @Transactional
+    public Invitation updateStatut(UUID actorId, UUID invitationId, String statutRaw) {
+<span class="fc" id="L109">        Invitation cur = repo.findById(invitationId)</span>
+<span class="fc" id="L110">                .orElseThrow(() -&gt; new NotFoundException(&quot;Invitation introuvable: &quot; + invitationId));</span>
+
+<span class="fc" id="L112">        String statut = normalizeStatut(statutRaw);</span>
+
+        // Si l’invitation est acceptée, on ajoute l’utilisateur comme membre du projet
+<span class="fc bfc" id="L115" title="All 2 branches covered.">        if (&quot;acceptee&quot;.equals(statut)) {</span>
+<span class="fc" id="L116">            Utilisateur u = userRepo.findById(actorId)</span>
+<span class="pc" id="L117">                    .orElseThrow(() -&gt; new NotFoundException(&quot;Utilisateur introuvable: &quot; + actorId));</span>
+
+<span class="fc" id="L119">            String invited = normalizeEmail(cur.getEmail());</span>
+<span class="fc" id="L120">            String userEmail = normalizeEmail(u.getEmail());</span>
+<span class="fc bfc" id="L121" title="All 2 branches covered.">            if (!invited.equals(userEmail)) {</span>
+                // L’utilisateur connecté n’est pas le destinataire de l’invitation
+<span class="fc" id="L123">                throw new BadRequestException(&quot;Cette invitation n’est pas destinée à votre e-mail.&quot;);</span>
+            }
+
+<span class="fc" id="L126">            Projet p = cur.getProjet();</span>
+<span class="fc" id="L127">            boolean exists = participationRepo.existsByUtilisateurAndProjet(u, p);</span>
+<span class="fc bfc" id="L128" title="All 2 branches covered.">            if (!exists) {</span>
+<span class="fc" id="L129">                Participation part = new Participation();</span>
+<span class="fc" id="L130">                part.setId(new ParticipationId(u.getId(), p.getId()));</span>
+<span class="fc" id="L131">                part.setUtilisateur(u);</span>
+<span class="fc" id="L132">                part.setProjet(p);</span>
+<span class="fc" id="L133">                part.setRole(Role.membre);</span>
+<span class="fc" id="L134">                part.setRejointLe(OffsetDateTime.now());</span>
+<span class="fc" id="L135">                participationRepo.save(part);</span>
+            }
+        }
+
+        // Mise à jour du statut et de la date de réponse si statut final
+<span class="fc" id="L140">        cur.setStatut(statut);</span>
+<span class="fc bfc" id="L141" title="All 2 branches covered.">        if (TERMINAL_STATUSES.contains(statut)) {</span>
+<span class="fc" id="L142">            cur.setReponduLe(OffsetDateTime.now());</span>
+        }
+<span class="fc" id="L144">        return repo.save(cur);</span>
+    }
+
+    @Override
+    @Transactional
+    public void delete(UUID actorId, UUID invitationId) {
+<span class="fc" id="L150">        Invitation cur = repo.findById(invitationId)</span>
+<span class="fc" id="L151">                .orElseThrow(() -&gt; new NotFoundException(&quot;Invitation introuvable: &quot; + invitationId));</span>
+
+        // Seul un administrateur du projet peut supprimer une invitation
+<span class="fc" id="L154">        perm.requireRole(cur.getProjet().getId(), actorId, Role.administrateur);</span>
+
+<span class="fc" id="L156">        repo.delete(cur);</span>
+<span class="fc" id="L157">    }</span>
+
+    @Override
+    public List&lt;Invitation&gt; listMine(UUID actorId) {
+        // Récupère l'utilisateur, puis liste les invitations envoyées à son email
+<span class="fc" id="L162">        var user = userRepo.findById(actorId)</span>
+<span class="fc" id="L163">                .orElseThrow(() -&gt; new NotFoundException(&quot;Utilisateur introuvable: &quot; + actorId));</span>
+<span class="fc" id="L164">        return repo.findByEmail(normalizeEmail(user.getEmail()));</span>
+    }
+
+    // Normalise l'email pour uniformiser les comparaisons
+    private String normalizeEmail(String email) {
+<span class="fc bfc" id="L169" title="All 2 branches covered.">        if (email == null) return null;</span>
+<span class="fc" id="L170">        return email.trim().toLowerCase(Locale.ROOT);</span>
+    }
+
+    // Valide et normalise le statut, lève une 400 si le statut est inconnu
+    private String normalizeStatut(String s) {
+<span class="pc bpc" id="L175" title="1 of 2 branches missed.">        if (s == null) return &quot;envoyee&quot;;</span>
+<span class="fc" id="L176">        s = s.trim().toLowerCase(Locale.ROOT);</span>
+<span class="fc bfc" id="L177" title="All 4 branches covered.">        if (!ACTIVE_STATUSES.contains(s) &amp;&amp; !TERMINAL_STATUSES.contains(s)) {</span>
+<span class="fc" id="L178">            throw new BadRequestException(&quot;Statut invalide: &quot; + s);</span>
+        }
+<span class="fc" id="L180">        return s;</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

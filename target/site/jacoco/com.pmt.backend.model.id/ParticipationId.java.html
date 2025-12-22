@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ParticipationId.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pmt-back-end</a> &gt; <a href="index.source.html" class="el_package">com.pmt.backend.model.id</a> &gt; <span class="el_source">ParticipationId.java</span></div><h1>ParticipationId.java</h1><pre class="source lang-java linenums">package com.pmt.backend.model.id;
+
+import jakarta.persistence.Embeddable;
+import java.io.Serializable;
+import java.util.Objects;
+import java.util.UUID;
+
+/**
+ * Clé primaire composite pour l'entité {@code Participation},
+ * composée de l'identifiant de l'utilisateur et de l'identifiant du projet.
+ */
+@Embeddable
+public class ParticipationId implements Serializable {
+
+    /**
+     * Identifiant de l'utilisateur participant au projet.
+     */
+    private UUID utilisateurId;
+
+    /**
+     * Identifiant du projet auquel l'utilisateur participe.
+     */
+    private UUID projetId;
+
+<span class="fc" id="L25">    public ParticipationId() {}</span>
+
+<span class="fc" id="L27">    public ParticipationId(UUID utilisateurId, UUID projetId) {</span>
+<span class="fc" id="L28">        this.utilisateurId = utilisateurId;</span>
+<span class="fc" id="L29">        this.projetId = projetId;</span>
+<span class="fc" id="L30">    }</span>
+
+<span class="fc" id="L32">    public UUID getUtilisateurId() { return utilisateurId; }</span>
+<span class="fc" id="L33">    public void setUtilisateurId(UUID utilisateurId) { this.utilisateurId = utilisateurId; }</span>
+
+<span class="fc" id="L35">    public UUID getProjetId() { return projetId; }</span>
+<span class="fc" id="L36">    public void setProjetId(UUID projetId) { this.projetId = projetId; }</span>
+
+    @Override
+    public boolean equals(Object o) {
+<span class="fc bfc" id="L40" title="All 2 branches covered.">        if (this == o) return true;</span>
+<span class="fc bfc" id="L41" title="All 2 branches covered.">        if (!(o instanceof ParticipationId that)) return false;</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        return Objects.equals(utilisateurId, that.utilisateurId) &amp;&amp;</span>
+<span class="fc bfc" id="L43" title="All 2 branches covered.">                Objects.equals(projetId, that.projetId);</span>
+    }
+
+    @Override
+    public int hashCode() {
+<span class="fc" id="L48">        return Objects.hash(utilisateurId, projetId);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

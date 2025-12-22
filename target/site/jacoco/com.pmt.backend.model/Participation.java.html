@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Participation.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pmt-back-end</a> &gt; <a href="index.source.html" class="el_package">com.pmt.backend.model</a> &gt; <span class="el_source">Participation.java</span></div><h1>Participation.java</h1><pre class="source lang-java linenums">package com.pmt.backend.model;
+
+import com.pmt.backend.model.id.ParticipationId;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.persistence.*;
+
+import java.time.OffsetDateTime;
+
+/**
+ * Représente la participation d’un utilisateur à un projet avec un rôle donné.
+ */
+@Entity
+@Table(name = &quot;participation&quot;)
+@Schema(
+        name = &quot;Participation&quot;,
+        description = &quot;Lien entre un utilisateur et un projet, incluant son rôle et la date de rejoint.&quot;
+)
+<span class="fc" id="L18">public class Participation {</span>
+
+    @EmbeddedId
+    @Schema(
+            description = &quot;Clé composite (utilisateur + projet) identifiant la participation.&quot;
+    )
+    private ParticipationId id;
+
+    @ManyToOne(optional = false)
+    @MapsId(&quot;utilisateurId&quot;)
+    @JoinColumn(
+            name = &quot;utilisateur_id&quot;,
+            nullable = false,
+            foreignKey = @ForeignKey(name = &quot;participation_utilisateur_id_fkey&quot;)
+    )
+    @Schema(
+            description = &quot;Utilisateur participant au projet.&quot;
+    )
+    private Utilisateur utilisateur;
+
+    @ManyToOne(optional = false)
+    @MapsId(&quot;projetId&quot;)
+    @JoinColumn(
+            name = &quot;projet_id&quot;,
+            nullable = false,
+            foreignKey = @ForeignKey(name = &quot;participation_projet_id_fkey&quot;)
+    )
+    @Schema(
+            description = &quot;Projet auquel l'utilisateur participe.&quot;
+    )
+    private Projet projet;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = &quot;role&quot;, nullable = false, length = 32)
+    @Schema(
+            description = &quot;Rôle de l'utilisateur sur ce projet.&quot;,
+            example = &quot;membre&quot;
+    )
+    private Role role;
+
+    @Column(name = &quot;rejoint_le&quot;, nullable = false)
+    @Schema(
+            description = &quot;Horodatage à laquelle l'utilisateur a rejoint le projet (ISO 8601).&quot;,
+            example = &quot;2025-01-08T14:30:00Z&quot;
+    )
+    private OffsetDateTime rejointLe;
+
+<span class="fc" id="L65">    public ParticipationId getId() { return id; }</span>
+<span class="fc" id="L66">    public void setId(ParticipationId id) { this.id = id; }</span>
+<span class="fc" id="L67">    public Utilisateur getUtilisateur() { return utilisateur; }</span>
+<span class="fc" id="L68">    public void setUtilisateur(Utilisateur utilisateur) { this.utilisateur = utilisateur; }</span>
+<span class="fc" id="L69">    public Projet getProjet() { return projet; }</span>
+<span class="fc" id="L70">    public void setProjet(Projet projet) { this.projet = projet; }</span>
+<span class="fc" id="L71">    public Role getRole() { return role; }</span>
+<span class="fc" id="L72">    public void setRole(Role role) { this.role = role; }</span>
+<span class="fc" id="L73">    public OffsetDateTime getRejointLe() { return rejointLe; }</span>
+<span class="fc" id="L74">    public void setRejointLe(OffsetDateTime rejointLe) { this.rejointLe = rejointLe; }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

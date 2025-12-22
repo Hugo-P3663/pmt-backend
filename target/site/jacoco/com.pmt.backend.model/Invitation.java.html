@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Invitation.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pmt-back-end</a> &gt; <a href="index.source.html" class="el_package">com.pmt.backend.model</a> &gt; <span class="el_source">Invitation.java</span></div><h1>Invitation.java</h1><pre class="source lang-java linenums">package com.pmt.backend.model;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.persistence.*;
+import org.hibernate.annotations.UuidGenerator;
+
+import java.time.OffsetDateTime;
+import java.util.UUID;
+
+/**
+ * Invitation envoyée à un utilisateur pour rejoindre un projet.
+ */
+@Entity
+@Table(name = &quot;invitation&quot;)
+@Schema(
+        name = &quot;Invitation&quot;,
+        description = &quot;Invitation envoyée à une adresse e-mail pour rejoindre un projet donné.&quot;
+)
+<span class="fc" id="L19">public class Invitation {</span>
+
+    @Id
+    @UuidGenerator
+    @Column(name = &quot;id&quot;, columnDefinition = &quot;uuid&quot;)
+    @Schema(
+            description = &quot;Identifiant unique de l'invitation.&quot;,
+            example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+    )
+    private UUID id;
+
+    @ManyToOne(optional = false)
+    @JoinColumn(
+            name = &quot;projet_id&quot;,
+            nullable = false,
+            foreignKey = @ForeignKey(name = &quot;invitation_projet_id_fkey&quot;)
+    )
+    @Schema(
+            description = &quot;Projet concerné par l'invitation.&quot;
+    )
+    private Projet projet;
+
+    @Column(name = &quot;email&quot;, length = 255, nullable = false)
+    @Schema(
+            description = &quot;Adresse e-mail du destinataire de l'invitation.&quot;,
+            example = &quot;invite@example.com&quot;
+    )
+    private String email;
+
+    @Column(name = &quot;statut&quot;, length = 20, nullable = false)
+    @Schema(
+            description = &quot;Statut de l'invitation (ex. 'envoyee', 'en_attente', 'acceptee', 'refusee', 'expiree', 'echouee').&quot;,
+            example = &quot;envoyee&quot;
+    )
+    private String statut;
+
+    @Column(name = &quot;envoye_le&quot;, nullable = false)
+    @Schema(
+            description = &quot;Horodatage de l'envoi de l'invitation, au format ISO 8601.&quot;,
+            example = &quot;2025-01-08T14:30:00Z&quot;
+    )
+    private OffsetDateTime envoyeLe;
+
+    @Column(name = &quot;repondu_le&quot;)
+    @Schema(
+            description = &quot;Horodatage de la réponse à l'invitation, au format ISO 8601 (null si aucune réponse).&quot;,
+            example = &quot;2025-01-09T09:15:00Z&quot;
+    )
+    private OffsetDateTime reponduLe;
+
+<span class="fc" id="L69">    public UUID getId() { return id; }</span>
+<span class="fc" id="L70">    public void setId(UUID id) { this.id = id; }</span>
+<span class="fc" id="L71">    public Projet getProjet() { return projet; }</span>
+<span class="fc" id="L72">    public void setProjet(Projet projet) { this.projet = projet; }</span>
+<span class="fc" id="L73">    public String getEmail() { return email; }</span>
+<span class="fc" id="L74">    public void setEmail(String email) { this.email = email; }</span>
+<span class="fc" id="L75">    public String getStatut() { return statut; }</span>
+<span class="fc" id="L76">    public void setStatut(String statut) { this.statut = statut; }</span>
+<span class="fc" id="L77">    public OffsetDateTime getEnvoyeLe() { return envoyeLe; }</span>
+<span class="fc" id="L78">    public void setEnvoyeLe(OffsetDateTime envoyeLe) { this.envoyeLe = envoyeLe; }</span>
+<span class="fc" id="L79">    public OffsetDateTime getReponduLe() { return reponduLe; }</span>
+<span class="fc" id="L80">    public void setReponduLe(OffsetDateTime reponduLe) { this.reponduLe = reponduLe; }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TacheServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pmt-back-end</a> &gt; <a href="index.source.html" class="el_package">com.pmt.backend.service.impl</a> &gt; <span class="el_source">TacheServiceImpl.java</span></div><h1>TacheServiceImpl.java</h1><pre class="source lang-java linenums">package com.pmt.backend.service.impl;
+
+import com.pmt.backend.exception.NotFoundException;
+import com.pmt.backend.model.*;
+import com.pmt.backend.repo.HistoriqueDeTacheRepository;
+import com.pmt.backend.repo.ProjetRepository;
+import com.pmt.backend.repo.TacheRepository;
+import com.pmt.backend.repo.UtilisateurRepository;
+import com.pmt.backend.service.PermissionService;
+import com.pmt.backend.service.TacheService;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+public class TacheServiceImpl implements TacheService {
+    private final TacheRepository repo;
+    private final ProjetRepository projetRepo;
+    private final UtilisateurRepository utilisateurRepo;
+    private final HistoriqueDeTacheRepository histRepo;
+    private final PermissionService perm;
+
+    public TacheServiceImpl(TacheRepository repo,
+                            ProjetRepository projetRepo,
+                            UtilisateurRepository utilisateurRepo,
+                            HistoriqueDeTacheRepository histRepo,
+<span class="fc" id="L30">                            PermissionService perm) {</span>
+<span class="fc" id="L31">        this.repo = repo;</span>
+<span class="fc" id="L32">        this.projetRepo = projetRepo;</span>
+<span class="fc" id="L33">        this.utilisateurRepo = utilisateurRepo;</span>
+<span class="fc" id="L34">        this.histRepo = histRepo;</span>
+<span class="fc" id="L35">        this.perm = perm;</span>
+<span class="fc" id="L36">    }</span>
+
+    @Override
+    public List&lt;Tache&gt; listAll(UUID actorId) {
+        // Retourne toutes les tâches
+<span class="fc" id="L41">        return repo.findAll();</span>
+    }
+
+    @Override
+    public List&lt;Tache&gt; listByProjet(UUID actorId, UUID projetId) {
+<span class="fc" id="L46">        perm.requireParticipant(projetId, actorId);</span>
+<span class="fc" id="L47">        projetRepo.findById(projetId).orElseThrow(() -&gt; new NotFoundException(&quot;Projet introuvable: &quot; + projetId));</span>
+<span class="fc" id="L48">        return repo.findByProjetId(projetId);</span>
+    }
+
+    @Override
+    public List&lt;Tache&gt; listByProjetAndStatut(UUID actorId, UUID projetId, StatutTache statut) {
+<span class="fc" id="L53">        perm.requireParticipant(projetId, actorId);</span>
+<span class="fc" id="L54">        projetRepo.findById(projetId).orElseThrow(() -&gt; new NotFoundException(&quot;Projet introuvable: &quot; + projetId));</span>
+<span class="fc" id="L55">        return repo.findByProjetIdAndStatut(projetId, statut);</span>
+    }
+
+    @Override
+    public Tache get(UUID actorId, UUID id) {
+<span class="fc" id="L60">        Tache t = repo.findById(id).orElseThrow(() -&gt; new NotFoundException(&quot;Tâche introuvable: &quot; + id));</span>
+<span class="fc" id="L61">        perm.requireParticipant(t.getProjet().getId(), actorId);</span>
+<span class="fc" id="L62">        return t;</span>
+    }
+
+    @Override
+    @Transactional
+    public Tache create(UUID actorId, Tache t) {
+<span class="fc bfc" id="L68" title="All 4 branches covered.">        if (t.getProjet() == null || t.getProjet().getId() == null) {</span>
+<span class="fc" id="L69">            throw new IllegalArgumentException(&quot;projet requis&quot;);</span>
+        }
+<span class="fc" id="L71">        UUID projetId = t.getProjet().getId();</span>
+        // Seuls administrateur et membre peuvent créer des tâches pour un projet
+<span class="fc" id="L73">        perm.requireRole(projetId, actorId, Role.administrateur, Role.membre);</span>
+<span class="fc" id="L74">        Projet p = projetRepo.findById(projetId)</span>
+<span class="fc" id="L75">                .orElseThrow(() -&gt; new NotFoundException(&quot;Projet introuvable: &quot; + projetId));</span>
+<span class="fc" id="L76">        t.setProjet(p);</span>
+<span class="fc" id="L77">        return repo.save(t);</span>
+    }
+
+    @Override
+    @Transactional
+    public Tache update(UUID actorId, UUID id, Tache req) {
+<span class="fc" id="L83">        Tache cur = repo.findById(id).orElseThrow(() -&gt; new NotFoundException(&quot;Tâche introuvable: &quot; + id));</span>
+<span class="fc" id="L84">        perm.requireRole(cur.getProjet().getId(), actorId, Role.administrateur, Role.membre);</span>
+
+        // Sauvegarde des anciennes valeurs pour enregistrer un historique des modifications
+<span class="fc" id="L87">        String oldTitre = cur.getTitre();</span>
+<span class="fc" id="L88">        String oldDesc = cur.getDescription();</span>
+<span class="fc" id="L89">        String oldPriorite = cur.getPriorite();</span>
+<span class="pc bpc" id="L90" title="1 of 2 branches missed.">        String oldEcheance = cur.getEcheanceLe() != null ? cur.getEcheanceLe().toString() : null;</span>
+
+<span class="fc" id="L92">        cur.setTitre(req.getTitre());</span>
+<span class="fc" id="L93">        cur.setDescription(req.getDescription());</span>
+<span class="fc" id="L94">        cur.setPriorite(req.getPriorite());</span>
+<span class="fc" id="L95">        cur.setEcheanceLe(req.getEcheanceLe());</span>
+
+<span class="fc" id="L97">        Tache saved = repo.save(cur);</span>
+
+        // Trace les changements champ par champ dans l’historique
+<span class="fc" id="L100">        logChange(saved, actorId, &quot;titre&quot;, oldTitre, saved.getTitre());</span>
+<span class="fc" id="L101">        logChange(saved, actorId, &quot;description&quot;, oldDesc, saved.getDescription());</span>
+<span class="fc" id="L102">        logChange(saved, actorId, &quot;priorite&quot;, oldPriorite, saved.getPriorite());</span>
+<span class="pc bpc" id="L103" title="1 of 2 branches missed.">        logChange(saved, actorId, &quot;echeanceLe&quot;, oldEcheance, saved.getEcheanceLe() != null ? saved.getEcheanceLe().toString() : null);</span>
+
+<span class="fc" id="L105">        return saved;</span>
+    }
+
+    private void logChange(Tache t, UUID actorId, String champ, String oldV, String newV) {
+<span class="pc bpc" id="L109" title="4 of 8 branches missed.">        boolean unchanged = (oldV == null &amp;&amp; newV == null) || (oldV != null &amp;&amp; oldV.equals(newV));</span>
+<span class="fc bfc" id="L110" title="All 2 branches covered.">        if (unchanged) return;</span>
+
+<span class="fc" id="L112">        HistoriqueDeTache h = new HistoriqueDeTache();</span>
+<span class="fc" id="L113">        h.setTache(t);</span>
+<span class="fc" id="L114">        utilisateurRepo.findById(actorId).ifPresent(h::setAuteur);</span>
+<span class="fc" id="L115">        h.setTypeChangement(&quot;modification&quot;);</span>
+<span class="pc bpc" id="L116" title="1 of 2 branches missed.">        h.setAncienneValeur(champ + &quot;=&quot; + (oldV == null ? &quot;&quot; : oldV));</span>
+<span class="pc bpc" id="L117" title="1 of 2 branches missed.">        h.setNouvelleValeur(champ + &quot;=&quot; + (newV == null ? &quot;&quot; : newV));</span>
+<span class="fc" id="L118">        h.setCreeLe(OffsetDateTime.now());</span>
+<span class="fc" id="L119">        histRepo.save(h);</span>
+<span class="fc" id="L120">    }</span>
+
+    @Override
+    @Transactional
+    public void delete(UUID actorId, UUID id) {
+<span class="fc" id="L125">        Tache cur = repo.findById(id).orElseThrow(() -&gt; new NotFoundException(&quot;Tâche introuvable: &quot; + id));</span>
+<span class="fc" id="L126">        perm.requireRole(cur.getProjet().getId(), actorId, Role.administrateur, Role.membre);</span>
+<span class="fc" id="L127">        repo.delete(cur);</span>
+<span class="fc" id="L128">    }</span>
+
+    @Override
+    @Transactional
+    public Tache changeStatut(UUID actorId, UUID id, StatutTache nouveauStatut) {
+<span class="fc" id="L133">        Tache cur = repo.findById(id).orElseThrow(() -&gt; new NotFoundException(&quot;Tâche introuvable: &quot; + id));</span>
+<span class="fc" id="L134">        perm.requireRole(cur.getProjet().getId(), actorId, Role.administrateur, Role.membre);</span>
+<span class="fc" id="L135">        StatutTache ancien = cur.getStatut();</span>
+<span class="fc bfc" id="L136" title="All 2 branches covered.">        if (ancien == nouveauStatut) return cur;</span>
+
+<span class="fc" id="L138">        cur.setStatut(nouveauStatut);</span>
+        // Si la tâche est marquée terminée sans date de fin, on met la date courante
+<span class="pc bpc" id="L140" title="1 of 4 branches missed.">        if (nouveauStatut == StatutTache.termine &amp;&amp; cur.getEcheanceLe() == null) {</span>
+<span class="fc" id="L141">            cur.setEcheanceLe(OffsetDateTime.now());</span>
+        }
+
+<span class="fc" id="L144">        HistoriqueDeTache h = new HistoriqueDeTache();</span>
+<span class="fc" id="L145">        h.setTache(cur);</span>
+<span class="fc" id="L146">        utilisateurRepo.findById(actorId).ifPresent(h::setAuteur);</span>
+<span class="fc" id="L147">        h.setTypeChangement(&quot;modification&quot;);</span>
+<span class="pc bpc" id="L148" title="1 of 2 branches missed.">        h.setAncienneValeur(ancien != null ? ancien.name() : null);</span>
+<span class="fc" id="L149">        h.setNouvelleValeur(nouveauStatut.name());</span>
+<span class="fc" id="L150">        h.setCreeLe(OffsetDateTime.now());</span>
+<span class="fc" id="L151">        histRepo.save(h);</span>
+
+<span class="fc" id="L153">        return repo.save(cur);</span>
+    }
+
+    @Override
+    @Transactional
+    public Tache setDateFin(UUID actorId, UUID id, String dateFinIso8601) {
+<span class="fc" id="L159">        Tache cur = repo.findById(id).orElseThrow(() -&gt; new NotFoundException(&quot;Tâche introuvable: &quot; + id));</span>
+<span class="fc" id="L160">        perm.requireRole(cur.getProjet().getId(), actorId, Role.administrateur, Role.membre);</span>
+
+<span class="fc" id="L162">        OffsetDateTime oldVal = cur.getEcheanceLe();</span>
+<span class="pc bpc" id="L163" title="1 of 4 branches missed.">        OffsetDateTime newVal = dateFinIso8601 != null &amp;&amp; !dateFinIso8601.isBlank()</span>
+<span class="fc" id="L164">                ? OffsetDateTime.parse(dateFinIso8601) : null;</span>
+
+        // Log dans l’historique uniquement si la valeur change réellement
+<span class="pc bpc" id="L167" title="3 of 8 branches missed.">        if ((oldVal == null &amp;&amp; newVal != null) || (oldVal != null &amp;&amp; !oldVal.equals(newVal))) {</span>
+<span class="fc" id="L168">            HistoriqueDeTache h = new HistoriqueDeTache();</span>
+<span class="fc" id="L169">            h.setTache(cur);</span>
+<span class="fc" id="L170">            utilisateurRepo.findById(actorId).ifPresent(h::setAuteur);</span>
+<span class="fc" id="L171">            h.setTypeChangement(&quot;modification&quot;);</span>
+<span class="fc bfc" id="L172" title="All 2 branches covered.">            h.setAncienneValeur(oldVal != null ? oldVal.toString() : null);</span>
+<span class="fc bfc" id="L173" title="All 2 branches covered.">            h.setNouvelleValeur(newVal != null ? newVal.toString() : null);</span>
+<span class="fc" id="L174">            h.setCreeLe(OffsetDateTime.now());</span>
+<span class="fc" id="L175">            histRepo.save(h);</span>
+<span class="fc" id="L176">            cur.setEcheanceLe(newVal);</span>
+        }
+<span class="fc" id="L178">        return repo.save(cur);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

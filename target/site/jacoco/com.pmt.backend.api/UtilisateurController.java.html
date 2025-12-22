@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UtilisateurController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pmt-back-end</a> &gt; <a href="index.source.html" class="el_package">com.pmt.backend.api</a> &gt; <span class="el_source">UtilisateurController.java</span></div><h1>UtilisateurController.java</h1><pre class="source lang-java linenums">package com.pmt.backend.api;
+
+import com.pmt.backend.model.Utilisateur;
+import com.pmt.backend.service.UtilisateurService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping(&quot;/api/utilisateurs&quot;)
+@Tag(
+        name = &quot;Utilisateurs&quot;,
+        description = &quot;Endpoints pour administrer les comptes utilisateurs.&quot;
+)
+public class UtilisateurController {
+
+    private final UtilisateurService service;
+
+<span class="fc" id="L28">    public UtilisateurController(UtilisateurService service) {</span>
+<span class="fc" id="L29">        this.service = service;</span>
+<span class="fc" id="L30">    }</span>
+
+    @Operation(
+            summary = &quot;Lister tous les utilisateurs&quot;,
+            description = &quot;Retourne la liste complète des utilisateurs enregistrés dans la plateforme.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;200&quot;,
+            description = &quot;Liste des utilisateurs.&quot;,
+            content = @Content(schema = @Schema(implementation = Utilisateur.class))
+    )
+    @GetMapping
+    public List&lt;Utilisateur&gt; listAll() {
+<span class="fc" id="L43">        return service.listAll();</span>
+    }
+
+    @Operation(
+            summary = &quot;Récupérer un utilisateur par son identifiant&quot;,
+            description = &quot;Retourne les informations d'un utilisateur à partir de son identifiant technique.&quot;,
+            parameters = @Parameter(
+                    name = &quot;id&quot;,
+                    description = &quot;Identifiant de l'utilisateur.&quot;,
+                    required = true,
+                    example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+            )
+    )
+    @ApiResponse(
+            responseCode = &quot;200&quot;,
+            description = &quot;Utilisateur trouvé.&quot;,
+            content = @Content(schema = @Schema(implementation = Utilisateur.class))
+    )
+    @ApiResponse(
+            responseCode = &quot;404&quot;,
+            description = &quot;Utilisateur introuvable.&quot;
+    )
+    @GetMapping(&quot;/{id}&quot;)
+    public Utilisateur get(@PathVariable UUID id) {
+<span class="fc" id="L67">        return service.get(id);</span>
+    }
+
+    @Operation(
+            summary = &quot;Créer un nouvel utilisateur&quot;,
+            description = &quot;Crée un nouvel utilisateur à partir des données fournies dans le corps de la requête.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;200&quot;,
+            description = &quot;Utilisateur créé avec succès.&quot;,
+            content = @Content(schema = @Schema(implementation = Utilisateur.class))
+    )
+    @ApiResponse(
+            responseCode = &quot;409&quot;,
+            description = &quot;Un utilisateur avec le même e‑mail existe déjà.&quot;
+    )
+    @PostMapping
+    public ResponseEntity&lt;Utilisateur&gt; create(@Valid @RequestBody Utilisateur u) {
+<span class="fc" id="L85">        return ResponseEntity.ok(service.create(u));</span>
+    }
+
+    @Operation(
+            summary = &quot;Mettre à jour un utilisateur&quot;,
+            description = &quot;Met à jour les informations d'un utilisateur existant.&quot;,
+            parameters = @Parameter(
+                    name = &quot;id&quot;,
+                    description = &quot;Identifiant de l'utilisateur à mettre à jour.&quot;,
+                    required = true,
+                    example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+            )
+    )
+    @ApiResponse(
+            responseCode = &quot;200&quot;,
+            description = &quot;Utilisateur mis à jour avec succès.&quot;,
+            content = @Content(schema = @Schema(implementation = Utilisateur.class))
+    )
+    @ApiResponse(
+            responseCode = &quot;404&quot;,
+            description = &quot;Utilisateur introuvable.&quot;
+    )
+    @PutMapping(&quot;/{id}&quot;)
+    public Utilisateur update(@PathVariable UUID id, @Valid @RequestBody Utilisateur u) {
+<span class="fc" id="L109">        return service.update(id, u);</span>
+    }
+
+    @Operation(
+            summary = &quot;Supprimer un utilisateur&quot;,
+            description = &quot;Supprime définitivement un utilisateur par son identifiant.&quot;,
+            parameters = @Parameter(
+                    name = &quot;id&quot;,
+                    description = &quot;Identifiant de l'utilisateur à supprimer.&quot;,
+                    required = true,
+                    example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+            )
+    )
+    @ApiResponse(
+            responseCode = &quot;204&quot;,
+            description = &quot;Utilisateur supprimé avec succès.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;404&quot;,
+            description = &quot;Utilisateur introuvable.&quot;
+    )
+    @DeleteMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;Void&gt; delete(@PathVariable UUID id) {
+<span class="fc" id="L132">        service.delete(id);</span>
+<span class="fc" id="L133">        return ResponseEntity.noContent().build();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

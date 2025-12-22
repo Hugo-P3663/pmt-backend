@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PermissionServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pmt-back-end</a> &gt; <a href="index.source.html" class="el_package">com.pmt.backend.service.impl</a> &gt; <span class="el_source">PermissionServiceImpl.java</span></div><h1>PermissionServiceImpl.java</h1><pre class="source lang-java linenums">package com.pmt.backend.service.impl;
+
+import com.pmt.backend.exception.ForbiddenException;
+import com.pmt.backend.exception.NotFoundException;
+import com.pmt.backend.model.Participation;
+import com.pmt.backend.model.Role;
+import com.pmt.backend.model.id.ParticipationId;
+import com.pmt.backend.repo.ParticipationRepository;
+import com.pmt.backend.repo.ProjetRepository;
+import com.pmt.backend.repo.UtilisateurRepository;
+import com.pmt.backend.service.PermissionService;
+import org.springframework.stereotype.Service;
+
+import java.util.Arrays;
+import java.util.EnumSet;
+import java.util.Set;
+import java.util.UUID;
+
+@Service
+public class PermissionServiceImpl implements PermissionService {
+
+    private final ParticipationRepository participationRepository;
+    private final ProjetRepository projetRepository;
+    private final UtilisateurRepository utilisateurRepository;
+
+    public PermissionServiceImpl(ParticipationRepository participationRepository,
+                                 ProjetRepository projetRepository,
+<span class="fc" id="L28">                                 UtilisateurRepository utilisateurRepository) {</span>
+<span class="fc" id="L29">        this.participationRepository = participationRepository;</span>
+<span class="fc" id="L30">        this.projetRepository = projetRepository;</span>
+<span class="fc" id="L31">        this.utilisateurRepository = utilisateurRepository;</span>
+<span class="fc" id="L32">    }</span>
+
+    @Override
+    public void requireParticipant(UUID projetId, UUID actorId) {
+        // Vérifie que le projet et l'utilisateur existent
+<span class="fc" id="L37">        projetRepository.findById(projetId).orElseThrow(() -&gt; new NotFoundException(&quot;Projet introuvable: &quot; + projetId));</span>
+<span class="fc" id="L38">        utilisateurRepository.findById(actorId).orElseThrow(() -&gt; new NotFoundException(&quot;Utilisateur introuvable: &quot; + actorId));</span>
+
+        // Refuse l’accès si l’utilisateur n’est pas participant au projet
+<span class="fc" id="L41">        ParticipationId pid = new ParticipationId(actorId, projetId);</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        if (participationRepository.findById(pid).isEmpty()) {</span>
+<span class="fc" id="L43">            throw new ForbiddenException(&quot;Accès refusé: non participant du projet&quot;);</span>
+        }
+<span class="fc" id="L45">    }</span>
+
+    @Override
+    public void requireRole(UUID projetId, UUID actorId, Role... allowed) {
+        // Vérifie que le projet et l'utilisateur existent
+<span class="fc" id="L50">        projetRepository.findById(projetId).orElseThrow(() -&gt; new NotFoundException(&quot;Projet introuvable: &quot; + projetId));</span>
+<span class="fc" id="L51">        utilisateurRepository.findById(actorId).orElseThrow(() -&gt; new NotFoundException(&quot;Utilisateur introuvable: &quot; + actorId));</span>
+
+        // Récupère la participation pour connaître le rôle réel
+<span class="fc" id="L54">        ParticipationId pid = new ParticipationId(actorId, projetId);</span>
+<span class="fc" id="L55">        Participation p = participationRepository.findById(pid)</span>
+<span class="fc" id="L56">                .orElseThrow(() -&gt; new ForbiddenException(&quot;Accès refusé: non participant du projet&quot;));</span>
+
+        // Construit l'ensemble des rôles autorisés et vérifie si le rôle de l'utilisateur en fait partie
+<span class="fc" id="L59">        Set&lt;Role&gt; set = EnumSet.noneOf(Role.class);</span>
+<span class="fc" id="L60">        set.addAll(Arrays.asList(allowed));</span>
+<span class="fc bfc" id="L61" title="All 2 branches covered.">        if (!set.contains(p.getRole())) {</span>
+<span class="fc" id="L62">            throw new ForbiddenException(&quot;Accès refusé: rôle insuffisant&quot;);</span>
+        }
+<span class="fc" id="L64">    }</span>
+
+    @Override
+    public boolean isParticipant(UUID projetId, UUID userId) {
+        // Retourne true si l'utilisateur participe au projet
+<span class="fc" id="L69">        return participationRepository.findById(new ParticipationId(userId, projetId)).isPresent();</span>
+    }
+
+    @Override
+    public Role getRole(UUID projetId, UUID userId) {
+        // Retourne le rôle de l'utilisateur sur le projet ou une erreur si non participant
+<span class="fc" id="L75">        return participationRepository.findById(new ParticipationId(userId, projetId))</span>
+<span class="fc" id="L76">                .map(Participation::getRole)</span>
+<span class="fc" id="L77">                .orElseThrow(() -&gt; new ForbiddenException(&quot;Non participant du projet&quot;));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

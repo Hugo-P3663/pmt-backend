@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Utilisateur.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pmt-back-end</a> &gt; <a href="index.source.html" class="el_package">com.pmt.backend.model</a> &gt; <span class="el_source">Utilisateur.java</span></div><h1>Utilisateur.java</h1><pre class="source lang-java linenums">package com.pmt.backend.model;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.persistence.*;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.annotations.UuidGenerator;
+
+import java.time.OffsetDateTime;
+import java.util.UUID;
+
+/**
+ * Utilisateur de la plateforme, identifié par une adresse e-mail et un mot de passe hashé.
+ */
+@Entity
+@Table(
+        name = &quot;utilisateur&quot;,
+        // Contrainte d’unicité sur l’email pour éviter les doublons de compte
+        uniqueConstraints = @UniqueConstraint(name = &quot;uq_utilisateur_email&quot;, columnNames = &quot;email&quot;)
+)
+@Schema(
+        name = &quot;Utilisateur&quot;,
+        description = &quot;Compte utilisateur de la plateforme, utilisé pour l'authentification et l'association aux projets.&quot;
+)
+<span class="fc" id="L25">public class Utilisateur {</span>
+
+    @Id
+    @UuidGenerator
+    @Column(name = &quot;id&quot;, columnDefinition = &quot;uuid&quot;)
+    @Schema(
+            description = &quot;Identifiant unique de l'utilisateur.&quot;,
+            example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+    )
+    private UUID id;
+
+    @Column(name = &quot;nom_utilisateur&quot;, length = 50, nullable = false)
+    @Schema(
+            description = &quot;Nom d'utilisateur affiché dans l'application.&quot;,
+            example = &quot;hugo&quot;
+    )
+    private String nomUtilisateur;
+
+    @Column(name = &quot;email&quot;, length = 255, nullable = false)
+    @Schema(
+            description = &quot;Adresse e-mail de connexion de l'utilisateur.&quot;,
+            example = &quot;hugo.pradier@example.com&quot;
+    )
+    private String email;
+
+    @Column(name = &quot;mot_de_passe_hash&quot;, nullable = false)
+    @Schema(
+            description = &quot;Mot de passe hashé de l'utilisateur. Jamais retourné tel quel aux clients.&quot;,
+            accessMode = Schema.AccessMode.WRITE_ONLY
+    )
+    private String motDePasseHash;
+
+    @CreationTimestamp
+    @Column(name = &quot;cree_le&quot;, nullable = false)
+    @Schema(
+            description = &quot;Date/heure de création du compte (ISO 8601).&quot;,
+            example = &quot;2025-01-10T11:23:45Z&quot;
+    )
+    private OffsetDateTime creeLe;
+
+    @UpdateTimestamp
+    @Column(name = &quot;maj_le&quot;, nullable = false)
+    @Schema(
+            description = &quot;Date/heure de dernière mise à jour du compte (ISO 8601).&quot;,
+            example = &quot;2025-01-15T09:05:00Z&quot;
+    )
+    private OffsetDateTime majLe;
+
+<span class="fc" id="L73">    public UUID getId() { return id; }</span>
+<span class="fc" id="L74">    public void setId(UUID id) { this.id = id; }</span>
+<span class="fc" id="L75">    public String getNomUtilisateur() { return nomUtilisateur; }</span>
+<span class="fc" id="L76">    public void setNomUtilisateur(String nomUtilisateur) { this.nomUtilisateur = nomUtilisateur; }</span>
+<span class="fc" id="L77">    public String getEmail() { return email; }</span>
+<span class="fc" id="L78">    public void setEmail(String email) { this.email = email; }</span>
+<span class="fc" id="L79">    public String getMotDePasseHash() { return motDePasseHash; }</span>
+<span class="fc" id="L80">    public void setMotDePasseHash(String motDePasseHash) { this.motDePasseHash = motDePasseHash; }</span>
+<span class="fc" id="L81">    public OffsetDateTime getCreeLe() { return creeLe; }</span>
+<span class="fc" id="L82">    public void setCreeLe(OffsetDateTime creeLe) { this.creeLe = creeLe; }</span>
+<span class="fc" id="L83">    public OffsetDateTime getMajLe() { return majLe; }</span>
+<span class="fc" id="L84">    public void setMajLe(OffsetDateTime majLe) { this.majLe = majLe; }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

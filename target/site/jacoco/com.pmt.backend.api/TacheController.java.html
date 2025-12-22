@@ -1,0 +1,374 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TacheController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pmt-back-end</a> &gt; <a href="index.source.html" class="el_package">com.pmt.backend.api</a> &gt; <span class="el_source">TacheController.java</span></div><h1>TacheController.java</h1><pre class="source lang-java linenums">package com.pmt.backend.api;
+
+import com.pmt.backend.model.StatutTache;
+import com.pmt.backend.model.Tache;
+import com.pmt.backend.service.TacheService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping(&quot;/api/taches&quot;)
+@Tag(
+        name = &quot;Tâches&quot;,
+        description = &quot;Endpoints pour gérer les tâches des projets (listing, création, mise à jour, statut, échéance).&quot;
+)
+public class TacheController {
+
+    private final TacheService service;
+
+<span class="fc" id="L30">    public TacheController(TacheService service) {</span>
+<span class="fc" id="L31">        this.service = service;</span>
+<span class="fc" id="L32">    }</span>
+
+    @Operation(
+            summary = &quot;Lister toutes les tâches&quot;,
+            description = &quot;Retourne toutes les tâches visibles pour l'utilisateur identifié par X-User-Id.&quot;,
+            parameters = @Parameter(
+                    name = &quot;X-User-Id&quot;,
+                    description = &quot;Identifiant de l'utilisateur appelant.&quot;,
+                    required = true,
+                    example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+            )
+    )
+    @ApiResponse(
+            responseCode = &quot;200&quot;,
+            description = &quot;Liste des tâches.&quot;,
+            content = @Content(schema = @Schema(implementation = Tache.class))
+    )
+    @GetMapping
+    public List&lt;Tache&gt; listAll(@RequestHeader(&quot;X-User-Id&quot;) UUID actorId) {
+<span class="fc" id="L51">        return service.listAll(actorId);</span>
+    }
+
+    @Operation(
+            summary = &quot;Lister les tâches d'un projet&quot;,
+            description = &quot;Retourne les tâches d'un projet donné, si l'utilisateur en est participant.&quot;,
+            parameters = {
+                    @Parameter(
+                            name = &quot;X-User-Id&quot;,
+                            description = &quot;Identifiant de l'utilisateur appelant.&quot;,
+                            required = true,
+                            example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;projetId&quot;,
+                            description = &quot;Identifiant du projet.&quot;,
+                            required = true,
+                            example = &quot;1b2f3a45-6789-4abc-def0-1234567890ab&quot;
+                    )
+            }
+    )
+    @ApiResponse(
+            responseCode = &quot;200&quot;,
+            description = &quot;Liste des tâches du projet.&quot;,
+            content = @Content(schema = @Schema(implementation = Tache.class))
+    )
+    @ApiResponse(
+            responseCode = &quot;403&quot;,
+            description = &quot;Accès refusé : l'utilisateur n'est pas participant du projet.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;404&quot;,
+            description = &quot;Projet introuvable.&quot;
+    )
+    @GetMapping(&quot;/projets/{projetId}&quot;)
+    public List&lt;Tache&gt; listByProjet(@RequestHeader(&quot;X-User-Id&quot;) UUID actorId,
+                                    @PathVariable UUID projetId) {
+<span class="fc" id="L88">        return service.listByProjet(actorId, projetId);</span>
+    }
+
+    @Operation(
+            summary = &quot;Lister les tâches d'un projet par statut&quot;,
+            description = &quot;Retourne les tâches d'un projet filtrées par statut (a_faire, en_cours, termine).&quot;,
+            parameters = {
+                    @Parameter(
+                            name = &quot;X-User-Id&quot;,
+                            description = &quot;Identifiant de l'utilisateur appelant.&quot;,
+                            required = true,
+                            example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;projetId&quot;,
+                            description = &quot;Identifiant du projet.&quot;,
+                            required = true,
+                            example = &quot;1b2f3a45-6789-4abc-def0-1234567890ab&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;statut&quot;,
+                            description = &quot;Statut des tâches à filtrer.&quot;,
+                            required = true,
+                            example = &quot;en_cours&quot;
+                    )
+            }
+    )
+    @ApiResponse(
+            responseCode = &quot;200&quot;,
+            description = &quot;Liste des tâches filtrées par statut.&quot;,
+            content = @Content(schema = @Schema(implementation = Tache.class))
+    )
+    @ApiResponse(
+            responseCode = &quot;403&quot;,
+            description = &quot;Accès refusé : l'utilisateur n'est pas participant du projet.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;404&quot;,
+            description = &quot;Projet introuvable.&quot;
+    )
+    @GetMapping(&quot;/projets/{projetId}/statuts/{statut}&quot;)
+    public List&lt;Tache&gt; listByProjetAndStatut(@RequestHeader(&quot;X-User-Id&quot;) UUID actorId,
+                                             @PathVariable UUID projetId,
+                                             @PathVariable StatutTache statut) {
+<span class="fc" id="L132">        return service.listByProjetAndStatut(actorId, projetId, statut);</span>
+    }
+
+    @Operation(
+            summary = &quot;Récupérer une tâche&quot;,
+            description = &quot;Retourne les détails d'une tâche si l'utilisateur participe au projet associé.&quot;,
+            parameters = {
+                    @Parameter(
+                            name = &quot;X-User-Id&quot;,
+                            description = &quot;Identifiant de l'utilisateur appelant.&quot;,
+                            required = true,
+                            example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;id&quot;,
+                            description = &quot;Identifiant de la tâche.&quot;,
+                            required = true,
+                            example = &quot;1b2f3a45-6789-4abc-def0-1234567890ab&quot;
+                    )
+            }
+    )
+    @ApiResponse(
+            responseCode = &quot;200&quot;,
+            description = &quot;Tâche trouvée.&quot;,
+            content = @Content(schema = @Schema(implementation = Tache.class))
+    )
+    @ApiResponse(
+            responseCode = &quot;403&quot;,
+            description = &quot;Accès refusé : l'utilisateur n'est pas participant du projet.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;404&quot;,
+            description = &quot;Tâche introuvable.&quot;
+    )
+    @GetMapping(&quot;/{id}&quot;)
+    public Tache get(@RequestHeader(&quot;X-User-Id&quot;) UUID actorId,
+                     @PathVariable UUID id) {
+<span class="fc" id="L169">        return service.get(actorId, id);</span>
+    }
+
+    @Operation(
+            summary = &quot;Créer une tâche&quot;,
+            description = &quot;Crée une nouvelle tâche rattachée à un projet, si l'utilisateur a le rôle requis.&quot;,
+            parameters = @Parameter(
+                    name = &quot;X-User-Id&quot;,
+                    description = &quot;Identifiant de l'utilisateur qui crée la tâche.&quot;,
+                    required = true,
+                    example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+            )
+    )
+    @ApiResponse(
+            responseCode = &quot;201&quot;,
+            description = &quot;Tâche créée avec succès.&quot;,
+            content = @Content(schema = @Schema(implementation = Tache.class))
+    )
+    @ApiResponse(
+            responseCode = &quot;400&quot;,
+            description = &quot;Requête invalide (projet manquant ou données incorrectes).&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;403&quot;,
+            description = &quot;Accès refusé : rôle insuffisant pour créer une tâche.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;404&quot;,
+            description = &quot;Projet introuvable.&quot;
+    )
+    @PostMapping
+    public ResponseEntity&lt;Tache&gt; create(@RequestHeader(&quot;X-User-Id&quot;) UUID actorId,
+                                        @Valid @RequestBody Tache t) {
+<span class="fc" id="L202">        Tache created = service.create(actorId, t);</span>
+<span class="fc" id="L203">        return ResponseEntity.status(HttpStatus.CREATED).body(created);</span>
+    }
+
+    @Operation(
+            summary = &quot;Mettre à jour une tâche&quot;,
+            description = &quot;Met à jour les informations d'une tâche existante (titre, description, priorité, échéance).&quot;,
+            parameters = {
+                    @Parameter(
+                            name = &quot;X-User-Id&quot;,
+                            description = &quot;Identifiant de l'utilisateur qui met à jour la tâche.&quot;,
+                            required = true,
+                            example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;id&quot;,
+                            description = &quot;Identifiant de la tâche à mettre à jour.&quot;,
+                            required = true,
+                            example = &quot;1b2f3a45-6789-4abc-def0-1234567890ab&quot;
+                    )
+            }
+    )
+    @ApiResponse(
+            responseCode = &quot;200&quot;,
+            description = &quot;Tâche mise à jour avec succès.&quot;,
+            content = @Content(schema = @Schema(implementation = Tache.class))
+    )
+    @ApiResponse(
+            responseCode = &quot;403&quot;,
+            description = &quot;Accès refusé : rôle insuffisant.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;404&quot;,
+            description = &quot;Tâche introuvable.&quot;
+    )
+    @PutMapping(&quot;/{id}&quot;)
+    public Tache update(@RequestHeader(&quot;X-User-Id&quot;) UUID actorId,
+                        @PathVariable UUID id,
+                        @Valid @RequestBody Tache t) {
+<span class="fc" id="L241">        return service.update(actorId, id, t);</span>
+    }
+
+    @Operation(
+            summary = &quot;Supprimer une tâche&quot;,
+            description = &quot;Supprime définitivement une tâche, si l'utilisateur a le rôle requis sur le projet.&quot;,
+            parameters = {
+                    @Parameter(
+                            name = &quot;X-User-Id&quot;,
+                            description = &quot;Identifiant de l'utilisateur qui supprime la tâche.&quot;,
+                            required = true,
+                            example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;id&quot;,
+                            description = &quot;Identifiant de la tâche à supprimer.&quot;,
+                            required = true,
+                            example = &quot;1b2f3a45-6789-4abc-def0-1234567890ab&quot;
+                    )
+            }
+    )
+    @ApiResponse(
+            responseCode = &quot;204&quot;,
+            description = &quot;Tâche supprimée avec succès.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;403&quot;,
+            description = &quot;Accès refusé : rôle insuffisant.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;404&quot;,
+            description = &quot;Tâche introuvable.&quot;
+    )
+    @DeleteMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;Void&gt; delete(@RequestHeader(&quot;X-User-Id&quot;) UUID actorId,
+                                       @PathVariable UUID id) {
+<span class="fc" id="L277">        service.delete(actorId, id);</span>
+<span class="fc" id="L278">        return ResponseEntity.noContent().build();</span>
+    }
+
+    @Operation(
+            summary = &quot;Changer le statut d’une tâche&quot;,
+            description = &quot;Modifie le statut d'une tâche (a_faire, en_cours, termine). &quot;
+                    + &quot;Si la tâche passe à 'termine' sans date de fin, celle-ci est positionnée automatiquement.&quot;,
+            parameters = {
+                    @Parameter(
+                            name = &quot;X-User-Id&quot;,
+                            description = &quot;Identifiant de l'utilisateur qui change le statut.&quot;,
+                            required = true,
+                            example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;id&quot;,
+                            description = &quot;Identifiant de la tâche.&quot;,
+                            required = true,
+                            example = &quot;1b2f3a45-6789-4abc-def0-1234567890ab&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;statut&quot;,
+                            description = &quot;Nouveau statut de la tâche.&quot;,
+                            required = true,
+                            example = &quot;termine&quot;
+                    )
+            }
+    )
+    @ApiResponse(
+            responseCode = &quot;200&quot;,
+            description = &quot;Statut de la tâche mis à jour.&quot;,
+            content = @Content(schema = @Schema(implementation = Tache.class))
+    )
+    @ApiResponse(
+            responseCode = &quot;403&quot;,
+            description = &quot;Accès refusé : rôle insuffisant.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;404&quot;,
+            description = &quot;Tâche introuvable.&quot;
+    )
+    @PatchMapping(&quot;/{id}/statut&quot;)
+    public Tache changeStatut(@RequestHeader(&quot;X-User-Id&quot;) UUID actorId,
+                              @PathVariable UUID id,
+                              @RequestParam StatutTache statut) {
+<span class="fc" id="L323">        return service.changeStatut(actorId, id, statut);</span>
+    }
+
+    @Operation(
+            summary = &quot;Définir ou effacer la date de fin d’une tâche&quot;,
+            description = &quot;Positionne ou efface la date de fin d'une tâche à partir d'une date ISO 8601 (chaîne vide ou null pour effacer).&quot;,
+            parameters = {
+                    @Parameter(
+                            name = &quot;X-User-Id&quot;,
+                            description = &quot;Identifiant de l'utilisateur qui modifie la date de fin.&quot;,
+                            required = true,
+                            example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;id&quot;,
+                            description = &quot;Identifiant de la tâche.&quot;,
+                            required = true,
+                            example = &quot;1b2f3a45-6789-4abc-def0-1234567890ab&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;dateFinIso8601&quot;,
+                            description = &quot;Nouvelle date de fin au format ISO 8601 (ou vide/null pour la supprimer).&quot;,
+                            required = false,
+                            example = &quot;2025-02-10T17:00:00Z&quot;
+                    )
+            }
+    )
+    @ApiResponse(
+            responseCode = &quot;200&quot;,
+            description = &quot;Date de fin mise à jour.&quot;,
+            content = @Content(schema = @Schema(implementation = Tache.class))
+    )
+    @ApiResponse(
+            responseCode = &quot;400&quot;,
+            description = &quot;Format de date invalide.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;403&quot;,
+            description = &quot;Accès refusé : rôle insuffisant.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;404&quot;,
+            description = &quot;Tâche introuvable.&quot;
+    )
+    @PatchMapping(&quot;/{id}/date-fin&quot;)
+    public Tache setDateFin(@RequestHeader(&quot;X-User-Id&quot;) UUID actorId,
+                            @PathVariable UUID id,
+                            @RequestParam(required = false) String dateFinIso8601) {
+<span class="fc" id="L371">        return service.setDateFin(actorId, id, dateFinIso8601);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

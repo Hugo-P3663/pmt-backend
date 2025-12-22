@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HistoriqueDeTacheController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pmt-back-end</a> &gt; <a href="index.source.html" class="el_package">com.pmt.backend.api</a> &gt; <span class="el_source">HistoriqueDeTacheController.java</span></div><h1>HistoriqueDeTacheController.java</h1><pre class="source lang-java linenums">package com.pmt.backend.api;
+
+import com.pmt.backend.model.HistoriqueDeTache;
+import com.pmt.backend.service.HistoriqueDeTacheService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping(&quot;/api/historiques&quot;)
+@Tag(
+        name = &quot;Historiques de tâches&quot;,
+        description = &quot;Consultation de l'historique des modifications effectuées sur les tâches.&quot;
+)
+public class HistoriqueDeTacheController {
+
+    private final HistoriqueDeTacheService service;
+
+<span class="fc" id="L27">    public HistoriqueDeTacheController(HistoriqueDeTacheService service) {</span>
+<span class="fc" id="L28">        this.service = service;</span>
+<span class="fc" id="L29">    }</span>
+
+    @Operation(
+            summary = &quot;Lister l'historique d'une tâche&quot;,
+            description = &quot;Retourne la liste des entrées d'historique pour une tâche donnée, &quot;
+                    + &quot;triées du plus récent au plus ancien, si l'utilisateur est participant du projet.&quot;,
+            parameters = {
+                    @Parameter(
+                            name = &quot;X-User-Id&quot;,
+                            description = &quot;Identifiant de l'utilisateur appelant, utilisé pour vérifier les permissions.&quot;,
+                            required = true,
+                            example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;tacheId&quot;,
+                            description = &quot;Identifiant de la tâche dont on souhaite consulter l'historique.&quot;,
+                            required = true,
+                            example = &quot;1b2f3a45-6789-4abc-def0-1234567890ab&quot;
+                    )
+            }
+    )
+    @ApiResponse(
+            responseCode = &quot;200&quot;,
+            description = &quot;Historique récupéré avec succès.&quot;,
+            content = @Content(schema = @Schema(implementation = HistoriqueDeTache.class))
+    )
+    @ApiResponse(
+            responseCode = &quot;403&quot;,
+            description = &quot;Accès refusé : l'utilisateur n'est pas participant du projet.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;404&quot;,
+            description = &quot;Tâche introuvable.&quot;
+    )
+    @GetMapping(&quot;/taches/{tacheId}&quot;)
+    public List&lt;HistoriqueDeTache&gt; listByTache(
+            @RequestHeader(&quot;X-User-Id&quot;) UUID actorId,
+            @PathVariable UUID tacheId
+    ) {
+<span class="fc" id="L68">        return service.listByTache(actorId, tacheId);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

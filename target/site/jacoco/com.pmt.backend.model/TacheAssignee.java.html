@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TacheAssignee.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pmt-back-end</a> &gt; <a href="index.source.html" class="el_package">com.pmt.backend.model</a> &gt; <span class="el_source">TacheAssignee.java</span></div><h1>TacheAssignee.java</h1><pre class="source lang-java linenums">package com.pmt.backend.model;
+
+import com.pmt.backend.model.id.TacheAssigneeId;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.persistence.*;
+
+import java.time.OffsetDateTime;
+
+/**
+ * Association entre une tâche et un utilisateur à qui elle est assignée.
+ */
+@Entity
+@Table(name = &quot;tache_assignee&quot;)
+@Schema(
+        name = &quot;TacheAssignee&quot;,
+        description = &quot;Lien indiquant qu'un utilisateur est assigné à une tâche donnée.&quot;
+)
+<span class="fc" id="L18">public class TacheAssignee {</span>
+
+    @EmbeddedId
+    @Schema(
+            description = &quot;Clé composite (tâche + utilisateur) identifiant l'assignation.&quot;
+    )
+    private TacheAssigneeId id;
+
+    @ManyToOne(optional = false)
+    @MapsId(&quot;tacheId&quot;)
+    @JoinColumn(
+            name = &quot;tache_id&quot;,
+            nullable = false,
+            foreignKey = @ForeignKey(name = &quot;tache_assignee_tache_id_fkey&quot;)
+    )
+    @Schema(
+            description = &quot;Tâche concernée par l'assignation.&quot;
+    )
+    private Tache tache;
+
+    @ManyToOne(optional = false)
+    @MapsId(&quot;utilisateurId&quot;)
+    @JoinColumn(
+            name = &quot;utilisateur_id&quot;,
+            nullable = false,
+            foreignKey = @ForeignKey(name = &quot;tache_assignee_utilisateur_id_fkey&quot;)
+    )
+    @Schema(
+            description = &quot;Utilisateur assigné à la tâche.&quot;
+    )
+    private Utilisateur utilisateur;
+
+    @Column(name = &quot;assigne_le&quot;, nullable = false)
+    @Schema(
+            description = &quot;Date/heure à laquelle la tâche a été assignée à cet utilisateur (ISO 8601).&quot;,
+            example = &quot;2025-01-10T11:23:45Z&quot;
+    )
+    private OffsetDateTime assigneLe;
+
+<span class="fc" id="L57">    public TacheAssigneeId getId() { return id; }</span>
+<span class="fc" id="L58">    public void setId(TacheAssigneeId id) { this.id = id; }</span>
+<span class="fc" id="L59">    public Tache getTache() { return tache; }</span>
+<span class="fc" id="L60">    public void setTache(Tache tache) { this.tache = tache; }</span>
+<span class="fc" id="L61">    public Utilisateur getUtilisateur() { return utilisateur; }</span>
+<span class="fc" id="L62">    public void setUtilisateur(Utilisateur utilisateur) { this.utilisateur = utilisateur; }</span>
+<span class="fc" id="L63">    public OffsetDateTime getAssigneLe() { return assigneLe; }</span>
+<span class="fc" id="L64">    public void setAssigneLe(OffsetDateTime assigneLe) { this.assigneLe = assigneLe; }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

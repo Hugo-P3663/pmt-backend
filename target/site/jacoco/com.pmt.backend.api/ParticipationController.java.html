@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ParticipationController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pmt-back-end</a> &gt; <a href="index.source.html" class="el_package">com.pmt.backend.api</a> &gt; <span class="el_source">ParticipationController.java</span></div><h1>ParticipationController.java</h1><pre class="source lang-java linenums">package com.pmt.backend.api;
+
+import com.pmt.backend.model.Participation;
+import com.pmt.backend.service.ParticipationService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping(&quot;/api/participations&quot;)
+@Tag(
+        name = &quot;Participations&quot;,
+        description = &quot;Gestion des membres des projets.&quot;
+)
+public class ParticipationController {
+
+    private final ParticipationService service;
+
+<span class="fc" id="L27">    public ParticipationController(ParticipationService service) {</span>
+<span class="fc" id="L28">        this.service = service;</span>
+<span class="fc" id="L29">    }</span>
+
+    @Operation(
+            summary = &quot;Lister les participations d'un projet&quot;,
+            description = &quot;Retourne la liste des utilisateurs participant à un projet, avec leur rôle.&quot;,
+            parameters = {
+                    @Parameter(
+                            name = &quot;X-User-Id&quot;,
+                            description = &quot;Identifiant de l'utilisateur appelant.&quot;,
+                            required = true,
+                            example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;projetId&quot;,
+                            description = &quot;Identifiant du projet dont on souhaite lister les participations.&quot;,
+                            required = true,
+                            example = &quot;1b2f3a45-6789-4abc-def0-1234567890ab&quot;
+                    )
+            }
+    )
+    @ApiResponse(
+            responseCode = &quot;200&quot;,
+            description = &quot;Liste des participations du projet.&quot;,
+            content = @Content(schema = @Schema(implementation = Participation.class))
+    )
+    @ApiResponse(
+            responseCode = &quot;403&quot;,
+            description = &quot;Accès refusé : l'utilisateur n'est pas participant du projet.&quot;
+    )
+    @GetMapping(&quot;/projets/{projetId}&quot;)
+    public List&lt;Participation&gt; listByProjet(@RequestHeader(&quot;X-User-Id&quot;) UUID actorId,
+                                            @PathVariable UUID projetId) {
+<span class="fc" id="L61">        return service.listByProjet(actorId, projetId);</span>
+    }
+
+    @Operation(
+            summary = &quot;Lister les projets d'un utilisateur&quot;,
+            description = &quot;Retourne les participations de l'utilisateur aux différents projets.&quot;,
+            parameters = {
+                    @Parameter(
+                            name = &quot;X-User-Id&quot;,
+                            description = &quot;Identifiant de l'utilisateur appelant.&quot;,
+                            required = true,
+                            example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;utilisateurId&quot;,
+                            description = &quot;Identifiant de l'utilisateur dont on souhaite lister les participations.&quot;,
+                            required = true,
+                            example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+                    )
+            }
+    )
+    @ApiResponse(
+            responseCode = &quot;200&quot;,
+            description = &quot;Liste des participations de l'utilisateur.&quot;,
+            content = @Content(schema = @Schema(implementation = Participation.class))
+    )
+    @ApiResponse(
+            responseCode = &quot;403&quot;,
+            description = &quot;Accès refusé : un utilisateur ne peut voir que ses propres participations.&quot;
+    )
+    @GetMapping(&quot;/utilisateurs/{utilisateurId}&quot;)
+    public List&lt;Participation&gt; listByUtilisateur(@RequestHeader(&quot;X-User-Id&quot;) UUID actorId,
+                                                 @PathVariable UUID utilisateurId) {
+<span class="fc" id="L94">        return service.listByUtilisateur(actorId, utilisateurId);</span>
+    }
+
+    @Operation(
+            summary = &quot;Ajouter un utilisateur à un projet&quot;,
+            description = &quot;Ajoute un utilisateur à un projet avec un rôle donné. &quot;
+                    + &quot;Réservé aux administrateurs du projet.&quot;,
+            parameters = {
+                    @Parameter(
+                            name = &quot;X-User-Id&quot;,
+                            description = &quot;Identifiant de l'utilisateur qui effectue l'ajout.&quot;,
+                            required = true,
+                            example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;projetId&quot;,
+                            description = &quot;Identifiant du projet dans lequel ajouter l'utilisateur.&quot;,
+                            required = true,
+                            example = &quot;1b2f3a45-6789-4abc-def0-1234567890ab&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;utilisateurId&quot;,
+                            description = &quot;Identifiant de l'utilisateur à ajouter au projet.&quot;,
+                            required = true,
+                            example = &quot;2c9d5b60-1234-4abc-9def-9876543210ff&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;role&quot;,
+                            description = &quot;Rôle à attribuer à l'utilisateur (administrateur, membre, observateur).&quot;,
+                            required = true,
+                            example = &quot;membre&quot;
+                    )
+            }
+    )
+    @ApiResponse(
+            responseCode = &quot;200&quot;,
+            description = &quot;Participation créée avec succès.&quot;,
+            content = @Content(schema = @Schema(implementation = Participation.class))
+    )
+    @ApiResponse(
+            responseCode = &quot;403&quot;,
+            description = &quot;Accès refusé : rôle insuffisant sur le projet.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;404&quot;,
+            description = &quot;Projet ou utilisateur introuvable.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;409&quot;,
+            description = &quot;Participation déjà existante.&quot;
+    )
+    @PostMapping(&quot;/projets/{projetId}/utilisateurs/{utilisateurId}&quot;)
+    public ResponseEntity&lt;Participation&gt; add(@RequestHeader(&quot;X-User-Id&quot;) UUID actorId,
+                                             @PathVariable UUID projetId,
+                                             @PathVariable UUID utilisateurId,
+                                             @RequestParam(&quot;role&quot;) String role) {
+<span class="fc" id="L150">        return ResponseEntity.ok(service.add(actorId, projetId, utilisateurId, role));</span>
+    }
+
+    @Operation(
+            summary = &quot;Changer le rôle d'un utilisateur sur un projet&quot;,
+            description = &quot;Modifie le rôle d'un utilisateur existant sur un projet. &quot;
+                    + &quot;Ne permet pas de rétrograder le dernier administrateur du projet.&quot;,
+            parameters = {
+                    @Parameter(
+                            name = &quot;X-User-Id&quot;,
+                            description = &quot;Identifiant de l'utilisateur effectuant le changement (doit être administrateur).&quot;,
+                            required = true,
+                            example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;projetId&quot;,
+                            description = &quot;Identifiant du projet concerné.&quot;,
+                            required = true,
+                            example = &quot;1b2f3a45-6789-4abc-def0-1234567890ab&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;utilisateurId&quot;,
+                            description = &quot;Identifiant de l'utilisateur dont on change le rôle.&quot;,
+                            required = true,
+                            example = &quot;2c9d5b60-1234-4abc-9def-9876543210ff&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;role&quot;,
+                            description = &quot;Nouveau rôle (administrateur, membre, observateur).&quot;,
+                            required = true,
+                            example = &quot;administrateur&quot;
+                    )
+            }
+    )
+    @ApiResponse(
+            responseCode = &quot;200&quot;,
+            description = &quot;Rôle mis à jour avec succès.&quot;,
+            content = @Content(schema = @Schema(implementation = Participation.class))
+    )
+    @ApiResponse(
+            responseCode = &quot;400&quot;,
+            description = &quot;Requête invalide (rôle inconnu).&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;403&quot;,
+            description = &quot;Accès refusé : rôle insuffisant ou tentative de rétrograder le dernier administrateur.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;404&quot;,
+            description = &quot;Participation introuvable.&quot;
+    )
+    @PatchMapping(&quot;/projets/{projetId}/utilisateurs/{utilisateurId}/role&quot;)
+    public Participation changeRole(@RequestHeader(&quot;X-User-Id&quot;) UUID actorId,
+                                    @PathVariable UUID projetId,
+                                    @PathVariable UUID utilisateurId,
+                                    @RequestParam(&quot;role&quot;) String role) {
+<span class="fc" id="L206">        return service.changeRole(actorId, projetId, utilisateurId, role);</span>
+    }
+
+    @Operation(
+            summary = &quot;Retirer un utilisateur d'un projet&quot;,
+            description = &quot;Supprime la participation d'un utilisateur à un projet. &quot;
+                    + &quot;Ne permet pas de supprimer le dernier administrateur du projet.&quot;,
+            parameters = {
+                    @Parameter(
+                            name = &quot;X-User-Id&quot;,
+                            description = &quot;Identifiant de l'utilisateur qui retire le membre (doit être administrateur).&quot;,
+                            required = true,
+                            example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;projetId&quot;,
+                            description = &quot;Identifiant du projet.&quot;,
+                            required = true,
+                            example = &quot;1b2f3a45-6789-4abc-def0-1234567890ab&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;utilisateurId&quot;,
+                            description = &quot;Identifiant de l'utilisateur à retirer du projet.&quot;,
+                            required = true,
+                            example = &quot;2c9d5b60-1234-4abc-9def-9876543210ff&quot;
+                    )
+            }
+    )
+    @ApiResponse(
+            responseCode = &quot;204&quot;,
+            description = &quot;Participation supprimée avec succès.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;403&quot;,
+            description = &quot;Accès refusé : rôle insuffisant ou tentative de supprimer le dernier administrateur.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;404&quot;,
+            description = &quot;Participation introuvable.&quot;
+    )
+    @DeleteMapping(&quot;/projets/{projetId}/utilisateurs/{utilisateurId}&quot;)
+    public ResponseEntity&lt;Void&gt; remove(@RequestHeader(&quot;X-User-Id&quot;) UUID actorId,
+                                       @PathVariable UUID projetId,
+                                       @PathVariable UUID utilisateurId) {
+<span class="fc" id="L250">        service.remove(actorId, projetId, utilisateurId);</span>
+<span class="fc" id="L251">        return ResponseEntity.noContent().build();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

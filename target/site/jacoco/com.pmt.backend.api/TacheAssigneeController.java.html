@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TacheAssigneeController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pmt-back-end</a> &gt; <a href="index.source.html" class="el_package">com.pmt.backend.api</a> &gt; <span class="el_source">TacheAssigneeController.java</span></div><h1>TacheAssigneeController.java</h1><pre class="source lang-java linenums">package com.pmt.backend.api;
+
+import com.pmt.backend.model.TacheAssignee;
+import com.pmt.backend.service.TacheAssigneeService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping(&quot;/api/taches/{tacheId}/assignees&quot;)
+@Tag(
+        name = &quot;Assignations de tâches&quot;,
+        description = &quot;Gestion des utilisateurs assignés aux tâches (liste, assignation, désassignation).&quot;
+)
+public class TacheAssigneeController {
+
+    private final TacheAssigneeService service;
+
+<span class="fc" id="L27">    public TacheAssigneeController(TacheAssigneeService service) {</span>
+<span class="fc" id="L28">        this.service = service;</span>
+<span class="fc" id="L29">    }</span>
+
+    @Operation(
+            summary = &quot;Lister les utilisateurs assignés à une tâche&quot;,
+            description = &quot;Retourne la liste des assignations pour une tâche donnée, si l'utilisateur est participant du projet.&quot;,
+            parameters = {
+                    @Parameter(
+                            name = &quot;X-User-Id&quot;,
+                            description = &quot;Identifiant de l'utilisateur appelant.&quot;,
+                            required = true,
+                            example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;tacheId&quot;,
+                            description = &quot;Identifiant de la tâche.&quot;,
+                            required = true,
+                            example = &quot;1b2f3a45-6789-4abc-def0-1234567890ab&quot;
+                    )
+            }
+    )
+    @ApiResponse(
+            responseCode = &quot;200&quot;,
+            description = &quot;Liste des utilisateurs assignés à la tâche.&quot;,
+            content = @Content(schema = @Schema(implementation = TacheAssignee.class))
+    )
+    @ApiResponse(
+            responseCode = &quot;403&quot;,
+            description = &quot;Accès refusé : l'utilisateur n'est pas participant du projet.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;404&quot;,
+            description = &quot;Tâche introuvable.&quot;
+    )
+    @GetMapping
+    public List&lt;TacheAssignee&gt; listByTache(@RequestHeader(&quot;X-User-Id&quot;) UUID actorId,
+                                           @PathVariable UUID tacheId) {
+<span class="fc" id="L65">        return service.listByTache(actorId, tacheId);</span>
+    }
+
+    @Operation(
+            summary = &quot;Assigner un utilisateur à une tâche&quot;,
+            description = &quot;Assigne un utilisateur membre du projet à la tâche, si l'appelant a le rôle requis.&quot;,
+            parameters = {
+                    @Parameter(
+                            name = &quot;X-User-Id&quot;,
+                            description = &quot;Identifiant de l'utilisateur qui effectue l'assignation.&quot;,
+                            required = true,
+                            example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;tacheId&quot;,
+                            description = &quot;Identifiant de la tâche à laquelle assigner l'utilisateur.&quot;,
+                            required = true,
+                            example = &quot;1b2f3a45-6789-4abc-def0-1234567890ab&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;utilisateurId&quot;,
+                            description = &quot;Identifiant de l'utilisateur à assigner.&quot;,
+                            required = true,
+                            example = &quot;2c9d5b60-1234-4abc-9def-9876543210ff&quot;
+                    )
+            }
+    )
+    @ApiResponse(
+            responseCode = &quot;200&quot;,
+            description = &quot;Assignation créée avec succès.&quot;,
+            content = @Content(schema = @Schema(implementation = TacheAssignee.class))
+    )
+    @ApiResponse(
+            responseCode = &quot;403&quot;,
+            description = &quot;Accès refusé : rôle insuffisant ou utilisateur non membre du projet.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;404&quot;,
+            description = &quot;Tâche ou utilisateur introuvable.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;409&quot;,
+            description = &quot;L'utilisateur est déjà assigné à la tâche.&quot;
+    )
+    @PostMapping(&quot;/{utilisateurId}&quot;)
+    public ResponseEntity&lt;TacheAssignee&gt; assign(@RequestHeader(&quot;X-User-Id&quot;) UUID actorId,
+                                                @PathVariable UUID tacheId,
+                                                @PathVariable UUID utilisateurId) {
+<span class="fc" id="L113">        return ResponseEntity.ok(service.assign(actorId, tacheId, utilisateurId));</span>
+    }
+
+    @Operation(
+            summary = &quot;Désassigner un utilisateur d'une tâche&quot;,
+            description = &quot;Retire l'assignation d'un utilisateur pour une tâche donnée.&quot;,
+            parameters = {
+                    @Parameter(
+                            name = &quot;X-User-Id&quot;,
+                            description = &quot;Identifiant de l'utilisateur qui effectue la désassignation.&quot;,
+                            required = true,
+                            example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;tacheId&quot;,
+                            description = &quot;Identifiant de la tâche.&quot;,
+                            required = true,
+                            example = &quot;1b2f3a45-6789-4abc-def0-1234567890ab&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;utilisateurId&quot;,
+                            description = &quot;Identifiant de l'utilisateur à désassigner.&quot;,
+                            required = true,
+                            example = &quot;2c9d5b60-1234-4abc-9def-9876543210ff&quot;
+                    )
+            }
+    )
+    @ApiResponse(
+            responseCode = &quot;204&quot;,
+            description = &quot;Assignation supprimée avec succès.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;403&quot;,
+            description = &quot;Accès refusé : rôle insuffisant.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;404&quot;,
+            description = &quot;Assignation ou tâche introuvable.&quot;
+    )
+    @DeleteMapping(&quot;/{utilisateurId}&quot;)
+    public ResponseEntity&lt;Void&gt; unassign(@RequestHeader(&quot;X-User-Id&quot;) UUID actorId,
+                                         @PathVariable UUID tacheId,
+                                         @PathVariable UUID utilisateurId) {
+<span class="fc" id="L156">        service.unassign(actorId, tacheId, utilisateurId);</span>
+<span class="fc" id="L157">        return ResponseEntity.noContent().build();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

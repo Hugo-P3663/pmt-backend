@@ -48,6 +48,12 @@ La pipeline **GitHub Actions** s'exécute automatiquement sur :
 
 **Rapport JaCoCo généré :**
 
+Pour le générer localement, exécuter :
+
+```bash
+./mvnw clean verify
+```
+
 [Voir le rapport → `target/site/jacoco/index.html`](target/site/jacoco/index.html)
 
 ### Configuration

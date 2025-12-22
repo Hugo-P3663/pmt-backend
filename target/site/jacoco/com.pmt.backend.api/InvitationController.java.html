@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>InvitationController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pmt-back-end</a> &gt; <a href="index.source.html" class="el_package">com.pmt.backend.api</a> &gt; <span class="el_source">InvitationController.java</span></div><h1>InvitationController.java</h1><pre class="source lang-java linenums">package com.pmt.backend.api;
+
+import com.pmt.backend.model.Invitation;
+import com.pmt.backend.service.InvitationService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping(&quot;/api/invitations&quot;)
+@Tag(
+        name = &quot;Invitations&quot;,
+        description = &quot;Endpoints pour gérer les invitations aux projets.&quot;
+)
+public class InvitationController {
+
+    private final InvitationService service;
+
+<span class="fc" id="L29">    public InvitationController(InvitationService service) {</span>
+<span class="fc" id="L30">        this.service = service;</span>
+<span class="fc" id="L31">    }</span>
+
+    @Operation(
+            summary = &quot;Lister mes invitations&quot;,
+            description = &quot;Retourne toutes les invitations envoyées à l'adresse e‑mail de l'utilisateur identifié par X-User-Id.&quot;,
+            parameters = {
+                    @Parameter(
+                            name = &quot;X-User-Id&quot;,
+                            description = &quot;Identifiant de l'utilisateur appelant.&quot;,
+                            required = true,
+                            example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+                    )
+            }
+    )
+    @ApiResponse(
+            responseCode = &quot;200&quot;,
+            description = &quot;Liste des invitations récupérée avec succès.&quot;,
+            content = @Content(schema = @Schema(implementation = Invitation.class))
+    )
+    @GetMapping(&quot;/moi&quot;)
+    public List&lt;Invitation&gt; listMine(@RequestHeader(&quot;X-User-Id&quot;) UUID actorId) {
+<span class="fc" id="L52">        return service.listMine(actorId);</span>
+    }
+
+    @Operation(
+            summary = &quot;Lister les invitations d'un projet&quot;,
+            description = &quot;Retourne les invitations d'un projet, si l'utilisateur est participant.&quot;,
+            parameters = {
+                    @Parameter(
+                            name = &quot;X-User-Id&quot;,
+                            description = &quot;Identifiant de l'utilisateur appelant.&quot;,
+                            required = true,
+                            example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;projetId&quot;,
+                            description = &quot;Identifiant du projet.&quot;,
+                            required = true,
+                            example = &quot;1b2f3a45-6789-4abc-def0-1234567890ab&quot;
+                    )
+            }
+    )
+    @ApiResponse(
+            responseCode = &quot;200&quot;,
+            description = &quot;Liste des invitations du projet.&quot;,
+            content = @Content(schema = @Schema(implementation = Invitation.class))
+    )
+    @ApiResponse(
+            responseCode = &quot;403&quot;,
+            description = &quot;Accès refusé : utilisateur non participant du projet.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;404&quot;,
+            description = &quot;Projet introuvable.&quot;
+    )
+    @GetMapping(&quot;/projets/{projetId}&quot;)
+    public List&lt;Invitation&gt; listByProjet(@RequestHeader(&quot;X-User-Id&quot;) UUID actorId,
+                                         @PathVariable UUID projetId) {
+<span class="fc" id="L89">        return service.listByProjet(actorId, projetId);</span>
+    }
+
+    @Operation(
+            summary = &quot;Envoyer une invitation à un projet&quot;,
+            description = &quot;Crée et envoie une invitation pour un projet à l'e‑mail fourni. &quot;
+                    + &quot;Réservé aux administrateurs du projet.&quot;,
+            parameters = {
+                    @Parameter(
+                            name = &quot;X-User-Id&quot;,
+                            description = &quot;Identifiant de l'utilisateur qui envoie l'invitation.&quot;,
+                            required = true,
+                            example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;projetId&quot;,
+                            description = &quot;Identifiant du projet pour lequel l'invitation est envoyée.&quot;,
+                            required = true,
+                            example = &quot;1b2f3a45-6789-4abc-def0-1234567890ab&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;email&quot;,
+                            description = &quot;Adresse e‑mail du destinataire de l'invitation.&quot;,
+                            required = true,
+                            example = &quot;invite@example.com&quot;
+                    )
+            }
+    )
+    @ApiResponse(
+            responseCode = &quot;200&quot;,
+            description = &quot;Invitation envoyée ou enregistrée avec succès.&quot;,
+            content = @Content(schema = @Schema(implementation = Invitation.class))
+    )
+    @ApiResponse(
+            responseCode = &quot;400&quot;,
+            description = &quot;Requête invalide (e‑mail invalide ou invitation déjà en cours).&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;403&quot;,
+            description = &quot;Accès refusé : rôle insuffisant sur le projet.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;404&quot;,
+            description = &quot;Projet introuvable.&quot;
+    )
+    @PostMapping(&quot;/projets/{projetId}&quot;)
+    public ResponseEntity&lt;Invitation&gt; send(@RequestHeader(&quot;X-User-Id&quot;) UUID actorId,
+                                           @PathVariable UUID projetId,
+                                           @RequestParam @NotBlank @Email String email) {
+<span class="fc" id="L138">        return ResponseEntity.ok(service.send(actorId, projetId, email));</span>
+    }
+
+    @Operation(
+            summary = &quot;Mettre à jour le statut d'une invitation&quot;,
+            description = &quot;Permet d'accepter ou refuser une invitation, ou de mettre à jour son statut.&quot;,
+            parameters = {
+                    @Parameter(
+                            name = &quot;X-User-Id&quot;,
+                            description = &quot;Identifiant de l'utilisateur qui met à jour le statut.&quot;,
+                            required = true,
+                            example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;invitationId&quot;,
+                            description = &quot;Identifiant de l'invitation à modifier.&quot;,
+                            required = true,
+                            example = &quot;2c9d5b60-1234-4abc-9def-9876543210ff&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;statut&quot;,
+                            description = &quot;Nouveau statut de l'invitation.&quot;,
+                            required = true,
+                            example = &quot;acceptee&quot;
+                    )
+            }
+    )
+    @ApiResponse(
+            responseCode = &quot;200&quot;,
+            description = &quot;Statut d'invitation mis à jour.&quot;,
+            content = @Content(schema = @Schema(implementation = Invitation.class))
+    )
+    @ApiResponse(
+            responseCode = &quot;400&quot;,
+            description = &quot;Statut invalide ou invitation ne correspondant pas à l'utilisateur.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;404&quot;,
+            description = &quot;Invitation introuvable.&quot;
+    )
+    @PatchMapping(&quot;/{invitationId}/statut&quot;)
+    public Invitation updateStatut(@RequestHeader(&quot;X-User-Id&quot;) UUID actorId,
+                                   @PathVariable UUID invitationId,
+                                   @RequestParam String statut) {
+<span class="fc" id="L182">        return service.updateStatut(actorId, invitationId, statut);</span>
+    }
+
+    @Operation(
+            summary = &quot;Supprimer une invitation&quot;,
+            description = &quot;Supprime une invitation existante. Réservé aux administrateurs du projet.&quot;,
+            parameters = {
+                    @Parameter(
+                            name = &quot;X-User-Id&quot;,
+                            description = &quot;Identifiant de l'utilisateur qui supprime l'invitation.&quot;,
+                            required = true,
+                            example = &quot;3fa85f64-5717-4562-b3fc-2c963f66afa6&quot;
+                    ),
+                    @Parameter(
+                            name = &quot;invitationId&quot;,
+                            description = &quot;Identifiant de l'invitation à supprimer.&quot;,
+                            required = true,
+                            example = &quot;2c9d5b60-1234-4abc-9def-9876543210ff&quot;
+                    )
+            }
+    )
+    @ApiResponse(
+            responseCode = &quot;204&quot;,
+            description = &quot;Invitation supprimée avec succès.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;403&quot;,
+            description = &quot;Accès refusé : rôle insuffisant sur le projet.&quot;
+    )
+    @ApiResponse(
+            responseCode = &quot;404&quot;,
+            description = &quot;Invitation introuvable.&quot;
+    )
+    @DeleteMapping(&quot;/{invitationId}&quot;)
+    public ResponseEntity&lt;Void&gt; delete(@RequestHeader(&quot;X-User-Id&quot;) UUID actorId,
+                                       @PathVariable UUID invitationId) {
+<span class="fc" id="L218">        service.delete(actorId, invitationId);</span>
+<span class="fc" id="L219">        return ResponseEntity.noContent().build();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>
