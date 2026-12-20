@@ -2,7 +2,7 @@
 HELP.md
 
 # Build
-target/
+target/*
 
 # IDEs
 .idea/
